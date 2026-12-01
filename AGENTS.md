@@ -6,7 +6,7 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 ## État du projet
 
-**Cadrage validé** le 25 novembre 2026 : plan, conception (briques, ADR 0003), santé chiffrée (ADR 0004), charte et maquette (`maquette/index.html`). Exigence n°1 : liste de courses et tâches synchronisées entre les deux téléphones dès le lot 1. **Livré le 25 novembre 2026** : les quatre briques, puis animaux, finances et sorties (specs 001 et 002), sur un téléphone à la fois (stockage local IndexedDB via le dépôt, santé chiffrée), **en ligne** sur https://gharel.github.io/hometastic/ (dépôt public `gharel/hometastic`). **Synchronisation (26 novembre 2026)** : Firebase Spark validé (ADR 0002, spec 004), `StockageFirestore` derrière l’interface `Stockage`, invitation par lien, règles dans `firestore.rules` ; rappels par GitHub Actions (ADR 0005). Le projet Firebase est créé **par l’utilisateur** en suivant `docs/FIREBASE.md` ; ses valeurs publiques vont dans les variables du dépôt (`FIREBASE_CONFIG`, `FIREBASE_VAPID`, `RAPPELS_ACTIFS`), le compte de service dans le secret `FIREBASE_SERVICE_ACCOUNT` (jamais dans la conversation ni le dépôt). Sans ces variables, l’app reste locale. **Renommée Hometastic le 26 novembre 2026** (spec 006, logo « maison étincelante ») avec un bouton « Installer » (écran d’accueil d’iPhone et d’Android) ; dossier `www/hometastic`. Les identifiants internes gardent `nid` (base IndexedDB, clés locales `nid:`, format de sauvegarde, illustrations `nid-…`, fichiers `src/styles/nid.css` et `src/icones/nid.ts`) : ne pas les renommer, les données des téléphones en dépendent. **Foyers d’une à six personnes** (« Ajouter une personne » au premier lancement ; spec 007). Reste l’essai sur les deux iPhone.
+**Cadrage validé** le 25 novembre 2026 : plan, conception (briques, ADR 0003), santé chiffrée (ADR 0004), charte et maquette (`maquette/index.html`). Exigence n°1 : liste de courses et tâches synchronisées entre les deux téléphones dès le lot 1. **Livré le 25 novembre 2026** : les quatre briques, puis animaux, finances et sorties (specs 001 et 002), sur un téléphone à la fois (stockage local IndexedDB via le dépôt, santé chiffrée), **en ligne** sur https://gharel.github.io/hometastic/ (dépôt public `gharel/hometastic`). **Synchronisation (26 novembre 2026)** : Firebase Spark validé (ADR 0002, spec 004), `StockageFirestore` derrière l’interface `Stockage`, invitation par lien, règles dans `firestore.rules` ; rappels par GitHub Actions (ADR 0005). Le projet Firebase est créé **par l’utilisateur** en suivant `docs/FIREBASE.md` ; ses valeurs publiques vont dans les variables du dépôt (`FIREBASE_CONFIG`, `FIREBASE_VAPID`, `RAPPELS_ACTIFS` ; `FIREBASE_CONFIG` accepte l’objet copié de la console ou du JSON, et une valeur invalide arrête le build, décision 77), le compte de service dans le secret `FIREBASE_SERVICE_ACCOUNT` (jamais dans la conversation ni le dépôt). Sans ces variables, l’app reste locale. **Renommée Hometastic le 26 novembre 2026** (spec 006, logo « maison étincelante ») avec un bouton « Installer » (écran d’accueil d’iPhone et d’Android) ; dossier `www/hometastic`. Les identifiants internes gardent `nid` (base IndexedDB, clés locales `nid:`, format de sauvegarde, illustrations `nid-…`, fichiers `src/styles/nid.css` et `src/icones/nid.ts`) : ne pas les renommer, les données des téléphones en dépendent. **Foyers d’une à six personnes** (« Ajouter une personne » au premier lancement ; spec 007). Reste l’essai sur les deux iPhone.
 
 ## Git et publication
 
@@ -20,26 +20,31 @@ Les demandes explicites de l’utilisateur priment sur ce document.
 
 Une application web responsive (téléphone d’abord), installable (PWA), partagée en temps réel entre les membres d’un foyer : liste de courses à tuiles illustrées, tâches du foyer (échéances, rappels, récurrences, assignation), fiches suivies dans le temps (maison, véhicules, personnes et enfants, papiers) et projets datés (voyages, travaux), répartition de la charge mentale. Tout se construit avec quatre briques : Liste, Tâche, Fiche, Projet (plus Document, Modèle, Domaine). Fonctionne hors ligne. Sans publicité ni télémétrie. Interface et contenus en français.
 
-## Organisation prévue (lot 0)
+## Organisation
 
 ```
-maquette/index.html   Maquette de référence (un seul fichier, données fictives) : écrans, jetons, composants
-src/domaine/          Logique pure, sans DOM ni réseau : briques, saisie rapide, récurrences (calendaire, après, km), jauges, échéances agrégées, ordre appris, suggestions, équilibre, typographie
-src/donnees/          Interface de dépôt et son implémentation (service de synchronisation, ADR 0002), fichiers, export et import JSON
+maquette/index.html   Maquette de cadrage (DM Sans, crème), gardée pour mémoire : plus la référence visuelle (décision 73)
+src/main.tsx          Entrée : styles, choix du stockage (IndexedDB, ou Firestore si le téléphone est relié), service worker
+src/app/              Coque (en-têtes, navigation, bouton Ajouter), état (signaux), routage, thème, installation, icônes Lucide
+src/ecrans/           Un composant Preact par écran : Aujourdhui, Courses, Catalogue, AFaire, Foyer, Fiche, Projet, Nous, Analyse, Synchro, Rejoindre
+src/composants/       Formulaires et feuilles de saisie, choix d’icônes, carte « Installer », composants communs
+src/domaine/          Logique pure, sans DOM ni réseau : types des briques, catalogue (produits, synonymes, rayons), tâches et projets, dates, durées et récurrences, rappels, analyse et équilibre, membres, modèles, sorties, montants, typographie
+src/donnees/          Interface Stockage (Dexie, mémoire, Firestore) et dépôt (export et import JSON) ; synchro/ : configuration Firebase, connexion, invitation, notifications
 src/chiffrement/      Chiffrement de la santé (Web Crypto, AES-GCM), clé du foyer, code de secours (ADR 0004)
-src/catalogue/        Catalogue de base (produits, synonymes, rayons, icônes) et sprite d’icônes généré
-src/interface/        Composants Preact par écran : aujourdhui, courses, a-faire, foyer (maison, vehicule, personne, papiers, projet), nous
-src/styles/           Jetons clair et sombre (seul endroit où une couleur est écrite) et composants
-src/pwa/              Manifeste, service worker, push
-tests/domaine/        Vitest + fast-check
-tests/e2e/            Playwright + axe-core
-tests/chiffrement/    Aller-retour, mauvaise clé, aucun texte santé lisible dans ce qui part au serveur
-docs/                 PLAN.md, BENCHMARK.md, DECISIONS.md (registre), adr/ (décisions structurantes), specs/ (une par fonctionnalité), captures/
+src/icones/           Illustrations du catalogue : Fluent (fluent.json, généré) et dessinées pour Hometastic (nid.ts)
+src/styles/           socle-shadcn.css (copie du maître, à ne pas modifier ici), nid.css (marque, jetons, composants), app.css (composants propres à l’app)
+public/               Favicon et notifications-sw.js (rappels reçus par le service worker)
+outils/               Scripts : icônes du catalogue, espaces insécables, envoi des rappels, ancienne extraction de la charte
+tests/domaine/        Vitest + fast-check : logique pure, dépôt et chiffrement de la santé, invitation, configuration Firebase
+tests/e2e/            Playwright + axe-core : parcours, écrans × 2 thèmes, captures de docs/captures/
+docs/                 PLAN.md, BENCHMARK.md, FIREBASE.md, DECISIONS.md (registre), adr/ (décisions structurantes), specs/ (une par fonctionnalité), captures/
+firestore.rules       Règles d’accès de Firestore, à coller dans la console Firebase (ADR 0002)
+.github/workflows/    pages.yml (check, e2e, build, publication) et rappels.yml (toutes les 15 minutes)
 ```
 
 ## Commandes
 
-Outils : `node outils/icones.mjs` (télécharge les icônes Fluent du catalogue dans `src/icones/fluent.json`, sauf les `nid-…` dessinées à la main), `node outils/espaces.mjs <fichiers>` (échappe les espaces insécables écrites en dur), `node outils/extraire-css.mjs` (reprend la charte de la maquette, à ne relancer qu’en connaissance de cause : `src/styles/nid.css` a pu évoluer), `node outils/rappels.mjs` (envoi des rappels, lancé par GitHub Actions ; exige `FIREBASE_SERVICE_ACCOUNT`).
+Outils : `node outils/icones.mjs` (télécharge les icônes Fluent du catalogue dans `src/icones/fluent.json`, sauf les `nid-…` dessinées à la main), `node outils/espaces.mjs <fichiers>` (échappe les espaces insécables écrites en dur), `node outils/extraire-css.mjs` (reprenait la charte de la maquette ; obsolète depuis le socle commun : ne plus le relancer, il écraserait `src/styles/nid.css`), `node outils/rappels.mjs` (envoi des rappels, lancé par GitHub Actions ; exige `FIREBASE_SERVICE_ACCOUNT`).
 
 | Commande           | Rôle                                                                        |
 | ------------------ | --------------------------------------------------------------------------- |
@@ -47,6 +52,8 @@ Outils : `node outils/icones.mjs` (télécharge les icônes Fluent du catalogue 
 | `npm run check`    | ESLint, Prettier, TypeScript, Vitest (avant commit)                         |
 | `npm run test:e2e` | Build puis Playwright + axe, 5 écrans et les fiches × 2 thèmes (avant push) |
 | `npm run build`    | Build de production dans `dist/`                                            |
+
+`npm run test:e2e` régénère les captures `docs/captures/app-*.png` : les regarder, puis les committer avec le changement d’interface qui les modifie (commit à part s’il y a plusieurs sujets).
 
 ## Façon de travailler
 
@@ -71,5 +78,5 @@ Outils : `node outils/icones.mjs` (télécharge les icônes Fluent du catalogue 
 - **Accessibilité** : WCAG 2.2 AA, navigation au clavier, focus visible, `prefers-reduced-motion` respecté, une seule `h1` par écran, focus sur la `h1` après un changement d’écran, essai VoiceOver sur iPhone.
 - **Données et vie privée** : aucune publicité, aucune télémétrie, aucune ressource distante à l’exécution hors service de synchronisation (polices et icônes auto-hébergées). Règles d’accès côté serveur : un membre ne lit et n’écrit que dans son foyer. Export et import JSON versionnés ; un import invalide est refusé sans rien écraser. Aucun secret dans le dépôt.
 - **Santé chiffrée (ADR 0004)** : tout contenu de santé (rendez-vous médicaux, vaccins, traitements, allergies, mesures, ordonnances, notes) est chiffré sur le téléphone (AES-GCM, clé du foyer) **avant** tout envoi ; le serveur ne reçoit jamais de texte santé lisible, seulement l’heure des rappels. Notifications et flux ICS : « Rappel santé », sans détail. Jamais de donnée de santé réelle dans le dépôt, les tests, les journaux ou les captures. Les informations sont saisies par les parents ; ne jamais présenter l’application comme un avis médical ou un calendrier officiel.
-- **Pilules** : rayon égal à la moitié de la hauteur d’une ligne (20 px pour 40 px), jamais `999px` ; vérifier à 360 px qu’un libellé long passe proprement sur deux lignes.
+- **Pilules** : rayons du socle, 8 px (`--radius-md`) pour une pilule qui est un contrôle (choix, filtre, membre) et 12 px (`--radius-pastille`) pour une pastille d’information, jamais `999px` ; hauteur des contrôles du socle (44 px au doigt) ; vérifier à 360 px qu’un libellé long passe proprement sur deux lignes (marge intérieure, rien de collé aux bords, aucun débordement).
 - **Ton** : l’équilibre du foyer est montré sans classement ni reproche ; pas de compétition par défaut.
