@@ -1,3 +1,5 @@
+# Worktrees des sessions d’agents : chacun a ses propres sources.
+.claude/
 node_modules/
 dist/
 dev-dist/
