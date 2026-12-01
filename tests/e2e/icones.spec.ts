@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { aller, creerFoyer, enregistrer, ouvrirAjout } from './aide';
+import { aller, creerFoyer, enregistrer, menuListe, ouvrirAjout } from './aide';
 
 test.beforeEach(async ({ page }) => {
   await creerFoyer(page);
@@ -20,7 +20,7 @@ test('Article : « Modifier les articles », icône et rayon changés puis reten
   await expect(tuile(page, 'Mastic').locator('use')).toHaveAttribute('href', '#f-nid-mastic');
 
   // Mode modification bien visible : un crayon sur chaque article.
-  await page.getByRole('button', { name: 'Modifier les articles' }).click();
+  await menuListe(page, 'Modifier les articles');
   await expect(tuile(page, 'Mastic').locator('.tuile-crayon')).toBeVisible();
   await tuile(page, 'Mastic').click();
   const feuille = page.getByRole('dialog', { name: 'Modifier l’article' });
@@ -37,7 +37,7 @@ test('Article : « Modifier les articles », icône et rayon changés puis reten
   await enregistrer(page);
 
   await expect(tuile(page, 'Mastic').locator('use')).toHaveAttribute('href', '#f-nid-colle');
-  await expect(page.getByRole('region', { name: /^Divers/ }).getByText('Mastic')).toBeVisible();
+  await expect(tuile(page, 'Mastic')).toHaveAccessibleName(/Divers/);
 
   // Supprimé puis rajouté : l’icône et le rayon choisis reviennent.
   await tuile(page, 'Mastic').click();
@@ -46,7 +46,7 @@ test('Article : « Modifier les articles », icône et rayon changés puis reten
   await page.getByRole('button', { name: 'Terminer' }).click();
   await ajouter(page, 'mastic');
   await expect(tuile(page, 'Mastic').locator('use')).toHaveAttribute('href', '#f-nid-colle');
-  await expect(page.getByRole('region', { name: /^Divers/ }).getByText('Mastic')).toBeVisible();
+  await expect(tuile(page, 'Mastic')).toHaveAccessibleName(/Divers/);
 });
 
 test('Appui long au doigt : la modification s’ouvre au relâcher et reste ouverte', async ({ page }) => {
@@ -67,12 +67,13 @@ test('Appui long au doigt : la modification s’ouvre au relâcher et reste ouve
   await expect(tuile(page, 'Vis')).toBeVisible();
 });
 
-test('Tâche et élément de liste : un crayon visible pour modifier', async ({ page }) => {
+test('Tâche : toucher la ligne ouvre la modification (plus de crayon)', async ({ page }) => {
   await ouvrirAjout(page, 'Tâche');
   await page.getByLabel('Quoi').fill('Changer le joint du robinet');
   await enregistrer(page);
   await aller(page, 'À faire');
-  await page.getByRole('button', { name: 'Modifier : Changer le joint du robinet' }).click();
+  await expect(page.getByRole('button', { name: /^Modifier.*Changer le joint/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Changer le joint du robinet/ }).click();
   await expect(page.getByRole('dialog', { name: 'Modifier la tâche' })).toBeVisible();
   await page.getByLabel('Quoi').fill('Changer le joint de la douche');
   await enregistrer(page);
@@ -81,7 +82,7 @@ test('Tâche et élément de liste : un crayon visible pour modifier', async ({ 
 
 test('Toutes les icônes : galerie par rayon, recherche, ajout d’un geste', async ({ page }) => {
   await aller(page, 'Courses');
-  await page.getByRole('link', { name: 'Toutes les icônes du catalogue' }).click();
+  await menuListe(page, 'Toutes les icônes du catalogue');
   await expect(page.getByRole('heading', { level: 1, name: 'Toutes les icônes' })).toBeVisible();
 
   const bricolage = page.getByRole('region', { name: /^Bricolage et maison/ });
@@ -106,14 +107,14 @@ test('Toutes les icônes : galerie par rayon, recherche, ajout d’un geste', as
 
 test('Liste : choisir son icône en la modifiant', async ({ page }) => {
   await aller(page, 'Courses');
-  await page.getByRole('button', { name: 'Liste', exact: true }).click();
+  await menuListe(page, 'Nouvelle liste');
   await page.getByLabel('Nom').fill('Valise d’Hélène');
   await page.getByRole('radio', { name: 'À cocher (valise, préparatifs)' }).check();
   await enregistrer(page);
   const pastille = page.getByRole('group', { name: 'Listes' }).getByRole('link', { name: /Valise d’Hélène/ });
   await expect(pastille.locator('svg[data-icone="presse-papiers"]')).toHaveCount(1);
 
-  await page.getByRole('button', { name: 'Modifier la liste' }).click();
+  await menuListe(page, 'Modifier la liste');
   const feuille = page.getByRole('dialog', { name: 'Modifier la liste' });
   await feuille.getByRole('button', { name: 'Changer l’icône' }).click();
   const pictos = feuille.getByRole('list', { name: 'Icônes pour la liste' });
@@ -124,7 +125,7 @@ test('Liste : choisir son icône en la modifiant', async ({ page }) => {
   await expect(pastille.locator('svg[data-icone="valise"]')).toHaveCount(1);
 
   // Retour à l’icône d’origine.
-  await page.getByRole('button', { name: 'Modifier la liste' }).click();
+  await menuListe(page, 'Modifier la liste');
   await page.getByRole('dialog').getByRole('button', { name: 'Icône d’origine' }).click();
   await enregistrer(page);
   await expect(pastille.locator('svg[data-icone="presse-papiers"]')).toHaveCount(1);

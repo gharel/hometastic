@@ -46,6 +46,7 @@ const tacheSante: Tache = {
   assignation: 'nous',
   echeance: '2027-01-12',
   sante: true,
+  sousTaches: [{ id: 'e1', titre: 'Prendre le carnet de vaccination', fait: false }],
   creeeLe: AUJ,
   historique: [],
 };
@@ -66,7 +67,8 @@ async function verifierDepot(stockage: Stockage) {
 
   // Ce qui est réellement stocké (et partira au serveur) ne contient aucun texte de santé lisible.
   const brut = JSON.stringify([await stockage.tout('taches'), await stockage.tout('fiches')]);
-  for (const secret of ['Pédiatre', 'carnet', 'Arachide', 'ROR']) expect(brut).not.toContain(secret);
+  for (const secret of ['Pédiatre', 'carnet', 'vaccination', 'Arachide', 'ROR'])
+    expect(brut).not.toContain(secret);
   expect(brut).toContain('2027-01-12'); // la date du rappel reste lisible pour la notification
   expect(brut).toContain('Léo'); // le nom de la fiche n’est pas une donnée de santé
 

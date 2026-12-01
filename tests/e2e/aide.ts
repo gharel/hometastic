@@ -25,11 +25,30 @@ export async function ouvrirAjout(
   page: Page,
   brique: 'Article' | 'Tâche' | 'Fiche' | 'Projet' | 'À voir' | 'Virement',
 ) {
-  await page.getByRole('button', { name: 'Ajouter un article, une tâche, une fiche ou un projet' }).click();
+  // Le bouton Ajouter n’est que sur Aujourd’hui, À faire et Foyer (spec 008).
+  const fab = page.getByRole('button', { name: 'Ajouter un article, une tâche, une fiche ou un projet' });
+  if (!(await fab.isVisible())) await aller(page, 'Aujourd’hui');
+  await fab.click();
   await page
     .getByRole('dialog')
     .getByRole('button', { name: new RegExp(`^${brique}`) })
     .click();
+}
+
+/** Menu « Actions de la liste » de l’écran Courses (spec 008). */
+export async function menuListe(
+  page: Page,
+  action: 'Modifier la liste' | 'Modifier les articles' | 'Toutes les icônes du catalogue' | 'Nouvelle liste',
+) {
+  await page.getByRole('button', { name: 'Actions de la liste' }).click();
+  await page.locator('.menu-liste').getByText(action, { exact: true }).click();
+}
+
+/** Ouvre « Plus d’options » de la feuille de tâche (répétition, rattachement, étapes…). */
+export async function plusDOptions(page: Page) {
+  const details = page.getByRole('dialog').locator('details.plus-options');
+  if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open)))
+    await details.locator('summary').click();
 }
 
 export async function enregistrer(page: Page) {

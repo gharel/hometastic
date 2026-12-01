@@ -48,6 +48,9 @@ test('À voir : sortie avec billets à acheter, rappel en tâche, billets achet�
   await page.getByRole('radio', { name: 'À acheter' }).check();
   await expect(page.getByLabel('Rappel : acheter les billets avant le')).toHaveValue(dansJours(6));
   await enregistrer(page);
+  // Le bouton Ajouter est sur Aujourd’hui (spec 008) : retour à la liste « À voir ».
+  await aller(page, 'Courses');
+  await page.getByRole('link', { name: /À voir/ }).click();
 
   const prevu = page.getByRole('region', { name: 'Prévu' });
   await expect(prevu.getByText('Concert au Dock')).toBeVisible();
@@ -101,7 +104,10 @@ test('Finances : compte commun, virement mensuel avec montant, inscrit à l’hi
     '50\u00a0000\u00a0F',
   );
   await expect(
-    page.getByRole('region', { name: 'Virements à faire' }).getByText(/Dans \d+\sj/),
+    // Le mois prochain : au-delà de deux semaines, la date s’affiche (« 2 janv. », spec 009).
+    page
+      .getByRole('region', { name: 'Virements à faire' })
+      .getByText(/(1er|\d{1,2})\s(janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.)/),
   ).toBeVisible();
 
   // Raccourci « Virement » du bouton Ajouter : prérempli et rattaché au compte.

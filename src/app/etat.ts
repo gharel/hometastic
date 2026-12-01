@@ -1,5 +1,6 @@
-import { computed, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { aujourdhuiIso } from '../domaine/dates';
+import { nombrePastille } from '../domaine/taches';
 import type {
   Article,
   Depense,
@@ -29,7 +30,14 @@ export const depenses = signal<Depense[]>([]);
 // ---------- Interface ----------
 export const route = signal<Route>(lireAncre(typeof location === 'undefined' ? '' : location.hash));
 export const aujourdhui = signal(aujourdhuiIso());
-export const annonce = signal<{ texte: string; n: number } | undefined>(undefined);
+/** Geste proposé avec une annonce (« Annuler »). */
+export interface ActionAnnonce {
+  libelle: string;
+  faire: () => void | Promise<void>;
+}
+export const annonce = signal<{ texte: string; n: number; action?: ActionAnnonce | undefined } | undefined>(
+  undefined,
+);
 
 export type Feuille =
   | { type: 'ajout' }
@@ -50,8 +58,8 @@ export const ouvrir = (f: Feuille) => (feuille.value = f);
 export const fermer = () => (feuille.value = undefined);
 
 let compteurAnnonces = 0;
-export function annoncer(texte: string): void {
-  annonce.value = { texte, n: ++compteurAnnonces };
+export function annoncer(texte: string, action?: ActionAnnonce): void {
+  annonce.value = { texte, n: ++compteurAnnonces, action };
 }
 
 // ---------- Membre de ce téléphone ----------
@@ -124,4 +132,14 @@ export async function demarrer(d: Depot): Promise<void> {
   d.ecouter('depenses', (v) => (depenses.value = v));
   // La date du jour change à minuit, ou au retour dans l’app.
   addEventListener('visibilitychange', () => (aujourdhui.value = aujourdhuiIso()));
+  // Pastille de l’icône (app installée) : tâches en retard ou du jour pour ce téléphone (spec 009).
+  effect(() => {
+    const n = nombrePastille(taches.value, aujourdhui.value, moi.value?.id, kmParFiche.value);
+    const nav = navigator as Navigator & {
+      setAppBadge?: (n?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (!nav.setAppBadge || !nav.clearAppBadge) return;
+    void (n ? nav.setAppBadge(n) : nav.clearAppBadge()).catch(() => undefined);
+  });
 }

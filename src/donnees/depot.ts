@@ -12,7 +12,7 @@ import type { Document, NomTable, Stockage } from './stockage';
 
 /** Champs chiffrés quand un document porte `sante: true` (tâches et entrées d’historique). */
 const CHAMPS_SANTE: Partial<Record<NomCollection, readonly string[]>> = {
-  taches: ['titre', 'note'],
+  taches: ['titre', 'note', 'sousTaches'],
   entrees: ['titre', 'note', 'prestataire'],
 };
 

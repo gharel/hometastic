@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { aller, creerFoyer, dansJours, enregistrer, ouvrirAjout } from './aide';
+import { aller, creerFoyer, dansJours, enregistrer, menuListe, ouvrirAjout } from './aide';
 
 /** Défilements horizontaux, contours restés affichés, contrôles cachés par un autre élément. */
 async function controlerFinitions(page: Page, ecran: string) {
@@ -68,7 +68,7 @@ test('finitions à 360 px : ni ascenseur horizontal, ni contour qui traîne, ni 
   await page.locator('h1').click();
   await controlerFinitions(page, 'courses après un article coché');
 
-  await page.getByRole('button', { name: 'Liste', exact: true }).first().click();
+  await menuListe(page, 'Nouvelle liste');
   await page.getByLabel('Nom').fill('Valise pour les vacances de fin d’année');
   await page.getByRole('radio', { name: 'À cocher (valise, préparatifs)' }).check();
   await enregistrer(page);
@@ -94,7 +94,7 @@ test('finitions à 360 px : ni ascenseur horizontal, ni contour qui traîne, ni 
   await controlerFinitions(page, 'analyse');
 
   await aller(page, 'Courses');
-  await page.getByRole('link', { name: 'Toutes les icônes du catalogue' }).click();
+  await menuListe(page, 'Toutes les icônes du catalogue');
   await controlerFinitions(page, 'toutes les icônes');
   await page.getByRole('searchbox', { name: 'Chercher une icône' }).fill('liquide');
   await controlerFinitions(page, 'toutes les icônes, recherche');
@@ -115,7 +115,7 @@ test('cohérence : saisie rapide, tuiles d’Aujourd’hui, case « Urgent », i
   await expect(page.locator('.tuile.sur-liste')).toHaveCount(noms.length);
 
   // La case et son libellé ne se touchent pas.
-  await page.getByRole('button', { name: 'Modifier les articles' }).click();
+  await menuListe(page, 'Modifier les articles');
   await page.locator('.tuile.sur-liste[data-article="Vis"]').click();
   const ecart = await page.getByRole('dialog').evaluate((d) => {
     const label = d.querySelector('label.case-a-cocher');
@@ -163,7 +163,7 @@ test('choix d’icône à 360 px : ni ascenseur horizontal ni débordement dans 
   const saisie = page.getByRole('textbox', { name: 'Ajouter un article' });
   await saisie.fill('liquide de refroidissement');
   await saisie.press('Enter');
-  await page.getByRole('button', { name: 'Modifier les articles' }).click();
+  await menuListe(page, 'Modifier les articles');
   await page.locator('.tuile.sur-liste').first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Changer l’icône' }).click();
   const debordements = await page.evaluate(() => {

@@ -3,6 +3,7 @@ import { Icone, IconeArticle, Illustration } from '../app/icones';
 import { TYPES_PROJET, iconeFiche, pluriel } from '../app/libelles';
 import { BlocTete, ListeTaches, Vide } from '../composants/communs';
 import { CarteInstallation } from '../composants/installation';
+import { BandeauCourses } from './Courses';
 import { formatCourt, formatLong, relatif } from '../domaine/dates';
 import { CATEGORIES_SORTIE } from '../domaine/sorties';
 import { echeancesAVenir, regrouper } from '../domaine/taches';
@@ -45,6 +46,7 @@ export function Aujourdhui() {
           ', et la liste de courses est vide.'
         )}
       </p>
+      {courses && <BandeauCourses liste={courses} />}
       <CarteInstallation lieu="aujourdhui" />
 
       <section class="bloc" aria-labelledby="t-jour">

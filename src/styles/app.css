@@ -970,3 +970,289 @@ dialog .icone-choix {
 .personnes > .lien-bouton {
   justify-self: start;
 }
+
+/* ---------- Courses et À faire plus rapides (specs 008 et 009, 2 décembre) ---------- */
+.titre-ligne {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.titre-ligne h1 {
+  min-width: 0;
+}
+.menu {
+  position: relative;
+  flex: none;
+  margin-top: 8px;
+}
+@media (min-width: 900px) {
+  .menu {
+    margin-top: 26px;
+  }
+}
+.menu-liste {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: max-content;
+  min-width: 240px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.menu-liste a,
+.menu-liste button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu-liste a:hover,
+.menu-liste button:hover,
+.menu-liste a:focus-visible,
+.menu-liste button:focus-visible {
+  background: var(--accent);
+}
+.menu-liste svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.lien-rattache {
+  margin: 0 4px;
+  font-size: 14px;
+}
+.aide.astuce {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.aide.astuce .lien-bouton {
+  flex: none;
+}
+.bandeau {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-xl);
+  background: var(--primaire-doux);
+  color: var(--texte);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.bandeau svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--primaire);
+}
+/* Article pas trouvé : tuile claire cerclée, toujours sur la liste. */
+.tuile.sur-liste.introuvable {
+  background: var(--surface);
+  color: var(--texte);
+  box-shadow: inset 0 0 0 2px var(--tuile);
+}
+.tuile.sur-liste.introuvable .tuile-precision {
+  color: var(--texte-doux);
+}
+.tuile-magasin {
+  display: grid;
+  gap: 6px;
+}
+.pas-trouve {
+  min-height: 44px;
+  border: 1px solid var(--bord-controle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--texte);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pas-trouve[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--miel);
+  color: var(--sur-miel);
+}
+.centre {
+  margin-top: 20px;
+  text-align: center;
+}
+.etiquette-miel {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pastille);
+  background: var(--miel);
+  color: var(--sur-miel);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* Glisser une tâche : vers la droite pour terminer, vers la gauche pour reporter. */
+.tache {
+  touch-action: pan-y;
+  transition: transform 0.2s var(--ease);
+}
+.tache.glisse {
+  position: relative;
+  z-index: 1;
+  transition: none;
+  border-radius: var(--radius-md);
+  user-select: none;
+}
+.tache[data-sens='droite'] {
+  background: var(--success-soft);
+}
+.tache[data-sens='gauche'] {
+  background: var(--warning-soft);
+}
+.reports {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 4px 50px;
+}
+.filtres {
+  align-items: center;
+}
+.select-pilule {
+  flex: none;
+  width: auto;
+  min-height: var(--control-h);
+}
+.select-pilule.choisi {
+  border-color: var(--primaire);
+  box-shadow: inset 0 0 0 1px var(--primaire);
+  font-weight: 600;
+}
+.compris {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -6px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--primaire-doux);
+  color: var(--texte);
+  font-size: 14px;
+}
+.compris .lien-bouton {
+  flex: none;
+}
+.raccourcis-date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -6px;
+}
+.plus-options > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primaire);
+  font-weight: 600;
+  cursor: pointer;
+}
+.options-corps {
+  display: grid;
+  gap: 16px;
+  padding-top: 8px;
+}
+.etapes ul {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.etapes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* Annonce avec « Annuler » ; au-dessus du bouton Ajouter quand il est là. */
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.toast[hidden] {
+  display: none;
+}
+.toast-action {
+  flex: none;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.app:not(.avec-fab) .toast {
+  right: 16px;
+}
+.app.avec-fab .toast {
+  right: 16px;
+  bottom: calc(146px + env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) {
+  .app:not(.avec-fab) .toast {
+    right: 32px;
+  }
+  .app.avec-fab .toast {
+    right: 104px;
+    bottom: 36px;
+  }
+}
+.plus-options > summary {
+  gap: 6px;
+  list-style: none;
+}
+.plus-options > summary::-webkit-details-marker {
+  display: none;
+}
+.plus-options > summary svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s var(--ease);
+}
+.plus-options[open] > summary svg {
+  transform: rotate(90deg);
+}
+/* Anneau « ajouté par l’autre » sans animation : la tuile ne rejaillit pas à chaque visite. */
+.tuile.nouvelle {
+  animation: none;
+}

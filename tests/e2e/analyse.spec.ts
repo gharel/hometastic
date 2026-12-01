@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { aller, creerFoyer, enregistrer, ouvrirAjout } from './aide';
+import { aller, creerFoyer, enregistrer, ouvrirAjout, plusDOptions } from './aide';
 
 async function nouvelleTache(
   page: Page,
@@ -9,8 +9,9 @@ async function nouvelleTache(
 ) {
   await ouvrirAjout(page, 'Tâche');
   await page.getByLabel('Quoi').fill(titre);
-  if (options.duree) await page.getByLabel(/^Durée \(min\)/).fill(options.duree);
   if (options.pour) await page.getByRole('radio', { name: options.pour, exact: true }).check();
+  if (options.duree || options.repeter) await plusDOptions(page);
+  if (options.duree) await page.getByLabel(/^Durée \(min\)/).fill(options.duree);
   if (options.repeter) await page.getByLabel('Répéter').selectOption(options.repeter);
   await enregistrer(page);
 }
@@ -29,6 +30,7 @@ test('Analyse : durée estimée, qui fait quoi, charge mentale, rééquilibrage'
   // La durée est estimée d’après le titre.
   await ouvrirAjout(page, 'Tâche');
   await page.getByLabel('Quoi').fill('Lancer une machine');
+  await plusDOptions(page);
   await expect(page.getByLabel(/^Durée \(min\)\s:\sestimée à 20\smin \(linge\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Fermer' }).click();
 

@@ -49,6 +49,8 @@ import { DOMAINES, estimer, formatDuree } from '../domaine/durees';
 import { modelePour } from '../domaine/modeles';
 import { formatMontant, lireMontant } from '../domaine/montants';
 import { CATEGORIES_SORTIE, dateAchatBillets } from '../domaine/sorties';
+import { LIBELLES_REPORT, dateDeReport, formatJour, type Report } from '../domaine/dates';
+import { analyserTache, saisieComprise } from '../domaine/saisie-tache';
 import { RAYONS, iconeDe, normaliser, produit, rayonDe, trouverProduit } from '../domaine/catalogue';
 import { ChoixIcones } from './icones-choix';
 import type {
@@ -58,6 +60,7 @@ import type {
   EtatBillet,
   Depense,
   Entree,
+  Etape,
   Fiche,
   Liste,
   Membre,
@@ -147,6 +150,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   const [echeance, setEcheance] = useState(base.echeance ?? '');
   const [heure, setHeure] = useState(base.heure ?? '');
   const [assignation, setAssignation] = useState<Assignation>(base.assignation);
+  const [assignationChoisie, setAssignationChoisie] = useState(false);
   const [typeRec, setTypeRec] = useState<TypeRecurrence>(versTypeRecurrence(base.recurrence));
   const r = base.recurrence;
   const [intervalle, setIntervalle] = useState(String(r?.type === 'calendaire' ? r.intervalle : 1));
@@ -160,7 +164,26 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   const [sante, setSante] = useState(!!base.sante);
   const [montant, setMontant] = useState(base.montant === undefined ? '' : String(base.montant));
   const [duree, setDuree] = useState(base.duree === undefined ? '' : String(base.duree));
-  const estimation = estimer(titre);
+  const [etapes, setEtapes] = useState<Etape[]>(base.sousTaches ?? []);
+  const [nouvelleEtape, setNouvelleEtape] = useState('');
+  // Saisie rapide (spec 009) : seulement pour une nouvelle tâche ; « Ignorer » garde le texte tel quel.
+  const [ignorer, setIgnorer] = useState(false);
+  const auj = aujourdhui.value;
+  const analyse = !tache && !ignorer ? analyserTache(titre, auj, membres.value) : undefined;
+  const comprise = analyse && saisieComprise(analyse) ? analyse : undefined;
+  const estimation = estimer(comprise?.titre || titre);
+  // « Plus d’options » ouvert d’office quand l’un de ses champs est déjà rempli.
+  const avecOptions = !!(
+    base.ficheId ||
+    base.projetId ||
+    base.recurrence ||
+    base.echeanceKm !== undefined ||
+    base.sousTaches?.length ||
+    base.duree !== undefined ||
+    base.montant !== undefined ||
+    base.note ||
+    base.sante
+  );
 
   const ficheChoisie = rattache.startsWith('f:')
     ? fiches.value.find((f) => `f:${f.id}` === rattache)
@@ -170,10 +193,30 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   if (moi.value) options.push([moi.value.id, moi.value.nom]);
   for (const m of autres.value) options.push([m.id, m.nom]);
   options.push(['nous', libelleEnsemble(membres.value.length)], ['libre', 'Au premier libre']);
+  const raccourcis: readonly (readonly [string, string])[] = [
+    ['Aujourd’hui', auj],
+    ...(Object.keys(LIBELLES_REPORT) as Report[]).map(
+      (r) => [LIBELLES_REPORT[r], dateDeReport(r, auj)] as const,
+    ),
+  ];
+  const nomPour = (a: Assignation) =>
+    a === 'nous'
+      ? libelleEnsemble(membres.value.length).toLowerCase()
+      : a === 'libre'
+        ? 'le premier libre'
+        : membres.value.find((m) => m.id === a)?.nom;
+
+  const ajouterEtape = () => {
+    const t = nouvelleEtape.trim();
+    if (!t) return;
+    setEtapes([...etapes, { id: nouvelId(), titre: t, fait: false }]);
+    setNouvelleEtape('');
+  };
 
   const enregistrer = (e: Event) => {
     e.preventDefault();
-    if (!titre.trim()) return;
+    const titreFinal = (comprise?.titre || titre).trim();
+    if (!titreFinal) return;
     let recurrence: Recurrence | undefined;
     if (typeRec === 'apres') recurrence = { type: 'apres', jours: lireEntier(jours) || 30 };
     else if (typeRec === 'km' && vehicule)
@@ -184,25 +227,31 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
       };
     else if (typeRec !== 'aucune' && typeRec !== 'km')
       recurrence = { type: 'calendaire', unite: typeRec, intervalle: lireEntier(intervalle) || 1 };
-    let date = echeance || undefined;
-    if (!date && recurrence && recurrence.type !== 'kilometrage') date = aujourdhui.value;
+    let date = echeance || comprise?.echeance || undefined;
+    if (!date && recurrence && recurrence.type !== 'kilometrage') date = auj;
+    const heureFinale = heure || comprise?.heure || '';
     let kmEcheance = vehicule ? lireEntier(echeanceKm) : undefined;
     if (kmEcheance === undefined && recurrence?.type === 'kilometrage' && ficheChoisie?.km)
       kmEcheance = ficheChoisie.km.valeur + recurrence.km;
+    const etapesFinales = [
+      ...etapes,
+      ...(nouvelleEtape.trim() ? [{ id: nouvelId(), titre: nouvelleEtape.trim(), fait: false }] : []),
+    ];
     void enregistrerTache({
       ...base,
-      titre: titre.trim(),
+      titre: titreFinal,
       note: note.trim() || undefined,
       echeance: date,
-      heure: date && heure ? heure : undefined,
+      heure: date && heureFinale ? heureFinale : undefined,
       echeanceKm: kmEcheance,
-      assignation,
+      assignation: !assignationChoisie && comprise?.assignation ? comprise.assignation : assignation,
       recurrence,
       ficheId: rattache.startsWith('f:') ? rattache.slice(2) : undefined,
       projetId: rattache.startsWith('p:') ? rattache.slice(2) : undefined,
       sante: sante || undefined,
       montant: lireMontant(montant),
       duree: lireEntier(duree) || undefined,
+      sousTaches: etapesFinales.length ? etapesFinales : undefined,
     });
     fermer();
   };
@@ -216,10 +265,28 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
             class="champ"
             required
             value={titre}
-            placeholder="Prendre rendez-vous au garage"
+            placeholder={tache ? 'Prendre rendez-vous au garage' : 'RDV garage vendredi à 14h @Hélène'}
+            aria-describedby={comprise ? 'tache-compris' : undefined}
             onInput={(e) => setTitre(e.currentTarget.value)}
           />
         </Champ>
+        {comprise && (
+          <p class="compris" id="tache-compris">
+            <span>
+              Compris :{' '}
+              {[
+                comprise.echeance && formatJour(comprise.echeance, auj),
+                comprise.heure && comprise.heure.replace(':', ' h '),
+                comprise.assignation && `pour ${nomPour(comprise.assignation) ?? ''}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            <button type="button" class="lien-bouton" onClick={() => setIgnorer(true)}>
+              Ignorer
+            </button>
+          </p>
+        )}
         <div class="ligne-champs">
           <Champ id="tache-date" libelle="Quand">
             <input
@@ -240,156 +307,238 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
             />
           </Champ>
         </div>
+        <div class="raccourcis-date" role="group" aria-label="Raccourcis de date">
+          {raccourcis.map(([libelle, date]) => (
+            <button
+              key={libelle}
+              type="button"
+              class="pilule"
+              aria-pressed={echeance === date ? 'true' : 'false'}
+              onClick={() => setEcheance(echeance === date ? '' : date)}
+            >
+              {libelle}
+            </button>
+          ))}
+        </div>
         <Choix
           nom="tache-pour"
           legende="Pour"
           valeur={assignation}
           options={options}
-          changer={setAssignation}
+          changer={(v) => {
+            setAssignation(v);
+            setAssignationChoisie(true);
+          }}
         />
-        <Champ id="tache-lien" libelle="Rattachée à">
-          <select
-            id="tache-lien"
-            class="champ"
-            value={rattache}
-            onChange={(e) => setRattache(e.currentTarget.value)}
-          >
-            <option value="">Rien (tâche du foyer)</option>
-            {fiches.value.length > 0 && (
-              <optgroup label="Fiches">
-                {fiches.value.map((f) => (
-                  <option key={f.id} value={`f:${f.id}`}>
-                    {f.nom}
-                  </option>
-                ))}
-              </optgroup>
+        <details class="plus-options" open={avecOptions}>
+          <summary>
+            Plus d’options
+            <Icone nom="chevronDroite" />
+          </summary>
+          <div class="options-corps">
+            <Champ id="tache-lien" libelle="Rattachée à">
+              <select
+                id="tache-lien"
+                class="champ"
+                value={rattache}
+                onChange={(e) => setRattache(e.currentTarget.value)}
+              >
+                <option value="">Rien (tâche du foyer)</option>
+                {fiches.value.length > 0 && (
+                  <optgroup label="Fiches">
+                    {fiches.value.map((f) => (
+                      <option key={f.id} value={`f:${f.id}`}>
+                        {f.nom}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {projets.value.filter((p) => !p.archive).length > 0 && (
+                  <optgroup label="Projets">
+                    {projets.value
+                      .filter((p) => !p.archive)
+                      .map((p) => (
+                        <option key={p.id} value={`p:${p.id}`}>
+                          {p.nom}
+                        </option>
+                      ))}
+                  </optgroup>
+                )}
+              </select>
+            </Champ>
+            <Champ id="tache-repeter" libelle="Répéter">
+              <select
+                id="tache-repeter"
+                class="champ"
+                value={typeRec}
+                onChange={(e) => setTypeRec(e.currentTarget.value as TypeRecurrence)}
+              >
+                <option value="aucune">Jamais</option>
+                <option value="jour">Tous les jours</option>
+                <option value="semaine">Toutes les semaines</option>
+                <option value="mois">Tous les mois</option>
+                <option value="an">Tous les ans</option>
+                <option value="apres">Un certain temps après la dernière fois</option>
+                {vehicule && <option value="km">Au kilométrage</option>}
+              </select>
+            </Champ>
+            {['jour', 'semaine', 'mois', 'an'].includes(typeRec) && (
+              <Champ id="tache-intervalle" libelle="Tous les combien">
+                <input
+                  id="tache-intervalle"
+                  class="champ"
+                  inputMode="numeric"
+                  value={intervalle}
+                  onInput={(e) => setIntervalle(e.currentTarget.value)}
+                />
+              </Champ>
             )}
-            {projets.value.filter((p) => !p.archive).length > 0 && (
-              <optgroup label="Projets">
-                {projets.value
-                  .filter((p) => !p.archive)
-                  .map((p) => (
-                    <option key={p.id} value={`p:${p.id}`}>
-                      {p.nom}
-                    </option>
+            {typeRec === 'apres' && (
+              <Champ id="tache-jours" libelle="Nombre de jours après la dernière fois">
+                <input
+                  id="tache-jours"
+                  class="champ"
+                  inputMode="numeric"
+                  value={jours}
+                  onInput={(e) => setJours(e.currentTarget.value)}
+                />
+              </Champ>
+            )}
+            {typeRec === 'km' && vehicule && (
+              <div class="ligne-champs">
+                <Champ id="tache-km" libelle="Tous les (km)">
+                  <input
+                    id="tache-km"
+                    class="champ"
+                    inputMode="numeric"
+                    value={km}
+                    onInput={(e) => setKm(e.currentTarget.value)}
+                  />
+                </Champ>
+                <Champ id="tache-mois" libelle="Ou tous les (mois)">
+                  <input
+                    id="tache-mois"
+                    class="champ"
+                    inputMode="numeric"
+                    value={ouMois}
+                    onInput={(e) => setOuMois(e.currentTarget.value)}
+                  />
+                </Champ>
+              </div>
+            )}
+            {vehicule && (
+              <Champ id="tache-echeance-km" libelle="À faire à (km), facultatif">
+                <input
+                  id="tache-echeance-km"
+                  class="champ"
+                  inputMode="numeric"
+                  value={echeanceKm}
+                  placeholder={ficheChoisie?.km ? `Compteur actuel : ${ficheChoisie.km.valeur} km` : ''}
+                  onInput={(e) => setEcheanceKm(e.currentTarget.value)}
+                />
+              </Champ>
+            )}
+            <fieldset class="etapes">
+              <legend class="legende">Étapes</legend>
+              {etapes.length > 0 && (
+                <ul>
+                  {etapes.map((et) => (
+                    <li key={et.id}>
+                      <label class="case-a-cocher">
+                        <input
+                          type="checkbox"
+                          checked={et.fait}
+                          onChange={(e) =>
+                            setEtapes(
+                              etapes.map((x) =>
+                                x.id === et.id ? { ...x, fait: e.currentTarget.checked } : x,
+                              ),
+                            )
+                          }
+                        />
+                        <span>{et.titre}</span>
+                      </label>
+                      <button
+                        type="button"
+                        class="bouton bouton-icone"
+                        aria-label={`Retirer l’étape : ${et.titre}`}
+                        onClick={() => setEtapes(etapes.filter((x) => x.id !== et.id))}
+                      >
+                        <Icone nom="croix" />
+                      </button>
+                    </li>
                   ))}
-              </optgroup>
-            )}
-          </select>
-        </Champ>
-        <Champ id="tache-repeter" libelle="Répéter">
-          <select
-            id="tache-repeter"
-            class="champ"
-            value={typeRec}
-            onChange={(e) => setTypeRec(e.currentTarget.value as TypeRecurrence)}
-          >
-            <option value="aucune">Jamais</option>
-            <option value="jour">Tous les jours</option>
-            <option value="semaine">Toutes les semaines</option>
-            <option value="mois">Tous les mois</option>
-            <option value="an">Tous les ans</option>
-            <option value="apres">Un certain temps après la dernière fois</option>
-            {vehicule && <option value="km">Au kilométrage</option>}
-          </select>
-        </Champ>
-        {['jour', 'semaine', 'mois', 'an'].includes(typeRec) && (
-          <Champ id="tache-intervalle" libelle="Tous les combien">
-            <input
-              id="tache-intervalle"
-              class="champ"
-              inputMode="numeric"
-              value={intervalle}
-              onInput={(e) => setIntervalle(e.currentTarget.value)}
-            />
-          </Champ>
-        )}
-        {typeRec === 'apres' && (
-          <Champ id="tache-jours" libelle="Nombre de jours après la dernière fois">
-            <input
-              id="tache-jours"
-              class="champ"
-              inputMode="numeric"
-              value={jours}
-              onInput={(e) => setJours(e.currentTarget.value)}
-            />
-          </Champ>
-        )}
-        {typeRec === 'km' && vehicule && (
-          <div class="ligne-champs">
-            <Champ id="tache-km" libelle="Tous les (km)">
+                </ul>
+              )}
+              <div class="saisie-article">
+                <label class="vh" for="tache-etape">
+                  Nouvelle étape
+                </label>
+                <input
+                  id="tache-etape"
+                  class="champ"
+                  value={nouvelleEtape}
+                  placeholder="Ajouter une étape"
+                  onInput={(e) => setNouvelleEtape(e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    ajouterEtape();
+                  }}
+                />
+                <button
+                  type="button"
+                  class="bouton bouton-icone-plein bouton-plein"
+                  aria-label="Ajouter l’étape"
+                  onClick={ajouterEtape}
+                >
+                  <Icone nom="plus" />
+                </button>
+              </div>
+            </fieldset>
+            <Champ
+              id="tache-duree"
+              libelle={`Durée (min) : estimée à ${formatDuree(estimation.minutes)} (${DOMAINES[estimation.domaine].nom.toLowerCase()})`}
+            >
               <input
-                id="tache-km"
+                id="tache-duree"
                 class="champ"
                 inputMode="numeric"
-                value={km}
-                onInput={(e) => setKm(e.currentTarget.value)}
+                value={duree}
+                placeholder={`${estimation.minutes}`}
+                onInput={(e) => setDuree(e.currentTarget.value)}
               />
             </Champ>
-            <Champ id="tache-mois" libelle="Ou tous les (mois)">
+            <Champ
+              id="tache-montant"
+              libelle={`Montant (${devise.value === 'XPF' ? 'F' : '€'}), facultatif${ficheChoisie ? ' : noté dans l’historique à chaque fois' : ''}`}
+            >
               <input
-                id="tache-mois"
+                id="tache-montant"
                 class="champ"
-                inputMode="numeric"
-                value={ouMois}
-                onInput={(e) => setOuMois(e.currentTarget.value)}
+                inputMode="decimal"
+                value={montant}
+                placeholder={ficheChoisie?.type === 'compte' ? 'Montant du virement' : ''}
+                onInput={(e) => setMontant(e.currentTarget.value)}
               />
             </Champ>
+            <Champ id="tache-note" libelle="Note">
+              <textarea
+                id="tache-note"
+                class="champ"
+                value={note}
+                onInput={(e) => setNote(e.currentTarget.value)}
+              />
+            </Champ>
+            <label class="case-a-cocher">
+              <input type="checkbox" checked={sante} onChange={(e) => setSante(e.currentTarget.checked)} />
+              <span>
+                Santé : titre, étapes et note chiffrés sur le téléphone
+                <small>La notification dira seulement « Rappel santé ».</small>
+              </span>
+            </label>
           </div>
-        )}
-        {vehicule && (
-          <Champ id="tache-echeance-km" libelle="À faire à (km), facultatif">
-            <input
-              id="tache-echeance-km"
-              class="champ"
-              inputMode="numeric"
-              value={echeanceKm}
-              placeholder={ficheChoisie?.km ? `Compteur actuel : ${ficheChoisie.km.valeur} km` : ''}
-              onInput={(e) => setEcheanceKm(e.currentTarget.value)}
-            />
-          </Champ>
-        )}
-        <Champ
-          id="tache-duree"
-          libelle={`Durée (min) : estimée à ${formatDuree(estimation.minutes)} (${DOMAINES[estimation.domaine].nom.toLowerCase()})`}
-        >
-          <input
-            id="tache-duree"
-            class="champ"
-            inputMode="numeric"
-            value={duree}
-            placeholder={`${estimation.minutes}`}
-            onInput={(e) => setDuree(e.currentTarget.value)}
-          />
-        </Champ>
-        <Champ
-          id="tache-montant"
-          libelle={`Montant (${devise.value === 'XPF' ? 'F' : '€'}), facultatif${ficheChoisie ? ' : noté dans l’historique à chaque fois' : ''}`}
-        >
-          <input
-            id="tache-montant"
-            class="champ"
-            inputMode="decimal"
-            value={montant}
-            placeholder={ficheChoisie?.type === 'compte' ? 'Montant du virement' : ''}
-            onInput={(e) => setMontant(e.currentTarget.value)}
-          />
-        </Champ>
-        <Champ id="tache-note" libelle="Note">
-          <textarea
-            id="tache-note"
-            class="champ"
-            value={note}
-            onInput={(e) => setNote(e.currentTarget.value)}
-          />
-        </Champ>
-        <label class="case-a-cocher">
-          <input type="checkbox" checked={sante} onChange={(e) => setSante(e.currentTarget.checked)} />
-          <span>
-            Santé : titre et note chiffrés sur le téléphone
-            <small>La notification dira seulement « Rappel santé ».</small>
-          </span>
-        </label>
+        </details>
         <Boutons
           supprimer={
             tache
@@ -1060,21 +1209,26 @@ function FormProjet({ projet }: { projet?: Projet | undefined }) {
   const [budget, setBudget] = useState(projet?.budget === undefined ? '' : String(projet.budget));
   const [note, setNote] = useState(projet?.note ?? '');
   const [archive, setArchive] = useState(projet?.archive ?? false);
+  const [preparatifs, setPreparatifs] = useState(true);
   const enregistrer = (e: Event) => {
     e.preventDefault();
     if (!nom.trim()) return;
     const base = projet ?? nouveauProjet(type);
-    void enregistrerProjet({
-      ...base,
-      type,
-      nom: nom.trim(),
-      lieu: lieu.trim() || undefined,
-      debut: debut || undefined,
-      fin: fin && (!debut || fin >= debut) ? fin : undefined,
-      budget: lireMontant(budget),
-      note: note.trim() || undefined,
-      archive,
-    });
+    void enregistrerProjet(
+      {
+        ...base,
+        type,
+        nom: nom.trim(),
+        lieu: lieu.trim() || undefined,
+        debut: debut || undefined,
+        fin: fin && (!debut || fin >= debut) ? fin : undefined,
+        budget: lireMontant(budget),
+        note: note.trim() || undefined,
+        archive,
+      },
+      !projet && type === 'voyage' && preparatifs,
+      aujourdhui.value,
+    );
     fermer();
     if (!projet) location.hash = `#/projet/${base.id}`;
   };
@@ -1154,6 +1308,22 @@ function FormProjet({ projet }: { projet?: Projet | undefined }) {
             onInput={(e) => setNote(e.currentTarget.value)}
           />
         </Champ>
+        {!projet && type === 'voyage' && (
+          <label class="case-a-cocher">
+            <input
+              type="checkbox"
+              checked={preparatifs}
+              onChange={(e) => setPreparatifs(e.currentTarget.checked)}
+            />
+            <span>
+              Préparatifs habituels
+              <small>
+                Papiers, assurance, valises, frigo (et garde des animaux), datés d’après le départ ; une
+                valise à cocher par personne.
+              </small>
+            </span>
+          </label>
+        )}
         {projet && (
           <label class="case-a-cocher">
             <input type="checkbox" checked={archive} onChange={(e) => setArchive(e.currentTarget.checked)} />

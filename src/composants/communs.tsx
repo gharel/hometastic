@@ -1,12 +1,13 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
-import { basculerTache } from '../app/actions';
+import { signal } from '@preact/signals';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { basculerTache, reporterTache } from '../app/actions';
 import { aujourdhui, devise, fermer, kmParFiche, membres, nomRattachement, ouvrir } from '../app/etat';
-import { Icone } from '../app/icones';
-import { relatif } from '../domaine/dates';
+import { Icone, type NomIcone } from '../app/icones';
+import { LIBELLES_REPORT, quand, type Report } from '../domaine/dates';
 import { formatMontant } from '../domaine/montants';
 import { decrireRecurrence } from '../domaine/recurrence';
-import { kmRestants } from '../domaine/taches';
+import { avancementEtapes, kmRestants } from '../domaine/taches';
 import type { Assignation, Tache } from '../domaine/types';
 
 const INSECABLE = '\u00a0';
@@ -96,12 +97,20 @@ export function Retour({ href, libelle }: { href: string; libelle: string }) {
   );
 }
 
-/** Une tâche dans une liste : case à cocher, titre et détails (ouvre la modification), avatar. */
+/**
+ * Une tâche dans une liste : case à cocher, titre et détails (ouvre la tâche), avatar (spec 009).
+ * Glisser vers la droite la termine, vers la gauche propose de la reporter.
+ */
 export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; avecRattachement?: boolean }) {
   const auj = aujourdhui.value;
+  const [reports, setReports] = useState(false);
+  const { decalage, gestes } = useGlisser(
+    tache.faite ? undefined : () => void basculerTache(tache, auj),
+    tache.faite ? undefined : () => setReports(true),
+  );
   const details: ComponentChildren[] = [];
   if (tache.echeance) {
-    const texte = relatif(tache.echeance, auj);
+    const texte = quand(tache.echeance, auj);
     details.push(
       <span class={tache.echeance < auj && !tache.faite ? 'retard' : undefined}>
         {texte}
@@ -134,11 +143,18 @@ export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; a
         Santé chiffrée
       </span>,
     );
+  const etapes = avancementEtapes(tache);
+  if (etapes) details.push(<span>{`${etapes.faites} sur ${etapes.total} étapes`}</span>);
   if (tache.faite)
     details.push(<span>Fait le {tache.faite.le.split('-').reverse().slice(0, 2).join('/')}</span>);
 
   return (
-    <li class={`tache${tache.faite ? ' faite' : ''}`}>
+    <li
+      class={`tache${tache.faite ? ' faite' : ''}${decalage ? ' glisse' : ''}`}
+      data-sens={decalage > 0 ? 'droite' : decalage < 0 ? 'gauche' : undefined}
+      style={decalage ? { transform: `translateX(${decalage}px)` } : undefined}
+      {...gestes}
+    >
       <button
         class="case"
         type="button"
@@ -154,8 +170,32 @@ export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; a
       </button>
       <span class="tache-fin">
         <Avatar pour={tache.assignation} />
-        <BoutonModifier nom={tache.titre} onClick={() => ouvrir({ type: 'tache', tache })} />
       </span>
+      {reports && (
+        <div class="reports" role="group" aria-label={`Reporter : ${tache.titre}`}>
+          {(Object.keys(LIBELLES_REPORT) as Report[]).map((r) => (
+            <button
+              key={r}
+              type="button"
+              class="bouton bouton-petit"
+              onClick={() => {
+                setReports(false);
+                void reporterTache(tache, r, auj);
+              }}
+            >
+              {LIBELLES_REPORT[r]}
+            </button>
+          ))}
+          <button
+            type="button"
+            class="bouton bouton-petit bouton-icone"
+            aria-label="Fermer"
+            onClick={() => setReports(false)}
+          >
+            <Icone nom="croix" />
+          </button>
+        </div>
+      )}
     </li>
   );
 }
@@ -187,5 +227,180 @@ export function ListeTaches({
         <LigneTache key={t.id} tache={t} avecRattachement={avecRattachement} />
       ))}
     </ul>
+  );
+}
+
+const SEUIL_GLISSER = 80;
+
+/**
+ * Glisser une ligne au doigt (ou à la souris) : vers la droite au-delà du seuil, `droite` ; vers la
+ * gauche, `gauche`. Le défilement vertical reste au navigateur (`touch-action: pan-y`) ; le clic qui
+ * suit un glissement est ignoré.
+ */
+function useGlisser(droite?: () => void, gauche?: () => void) {
+  const [decalage, setDecalage] = useState(0);
+  const depart = useRef<{ x: number; y: number; glisse: boolean } | undefined>(undefined);
+  const ignorerClic = useRef(false);
+  const actif = !!(droite || gauche);
+  const fin = () => {
+    const d = depart.current;
+    depart.current = undefined;
+    setDecalage(0);
+    if (!d?.glisse) return;
+    ignorerClic.current = true;
+    setTimeout(() => (ignorerClic.current = false), 300);
+  };
+  return {
+    decalage,
+    gestes: actif
+      ? {
+          onPointerDown: (e: PointerEvent) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            depart.current = { x: e.clientX, y: e.clientY, glisse: false };
+          },
+          onPointerMove: (e: PointerEvent) => {
+            const d = depart.current;
+            if (!d) return;
+            const dx = e.clientX - d.x;
+            const dy = e.clientY - d.y;
+            if (!d.glisse) {
+              if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) depart.current = undefined;
+              else if (Math.abs(dx) > 12) {
+                d.glisse = true;
+                try {
+                  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                } catch {
+                  // Pointeur déjà relâché : le glissement continue sans capture.
+                }
+              }
+              return;
+            }
+            setDecalage(Math.max(gauche ? -120 : 0, Math.min(droite ? 120 : 0, dx)));
+          },
+          onPointerUp: (e: PointerEvent) => {
+            const d = depart.current;
+            const dx = d ? e.clientX - d.x : 0;
+            if (d?.glisse && dx >= SEUIL_GLISSER) droite?.();
+            else if (d?.glisse && dx <= -SEUIL_GLISSER) gauche?.();
+            fin();
+          },
+          onPointerCancel: fin,
+          onClickCapture: (e: Event) => {
+            // Les boutons « Reporter » apparus après le glissement restent toujours actifs.
+            if (!ignorerClic.current || (e.target as Element).closest('.reports')) return;
+            ignorerClic.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+          },
+        }
+      : {},
+  };
+}
+
+// ---------- Astuces affichées une fois, menu d’actions ----------
+const CLE_ASTUCES = 'nid:astuces';
+
+function lireAstuces(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE_ASTUCES) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+const astucesVues = signal<string[]>(typeof localStorage === 'undefined' ? [] : lireAstuces());
+
+/** Astuce affichée jusqu’à « Compris », retenue sur ce téléphone. */
+export function Astuce({ cle, children }: { cle: string; children: ComponentChildren }) {
+  if (astucesVues.value.includes(cle)) return null;
+  return (
+    <p class="aide astuce">
+      <span>{children}</span>
+      <button
+        type="button"
+        class="lien-bouton"
+        onClick={() => {
+          astucesVues.value = [...astucesVues.value, cle];
+          try {
+            localStorage.setItem(CLE_ASTUCES, JSON.stringify(astucesVues.value));
+          } catch {
+            // Stockage bloqué : l’astuce reviendra au prochain lancement.
+          }
+        }}
+      >
+        Compris
+      </button>
+    </p>
+  );
+}
+
+export interface ElementMenu {
+  libelle: string;
+  icone: NomIcone;
+  /** Lien (« #/catalogue/… ») ou geste. */
+  href?: string;
+  faire?: () => void;
+}
+
+/** Menu « Plus d’actions » (trois points) : Échap, un clic à côté ou un choix le referment. */
+export function Menu({ libelle, elements }: { libelle: string; elements: readonly ElementMenu[] }) {
+  const [ouvert, setOuvert] = useState(false);
+  const id = useId();
+  const racine = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    racine.current?.querySelector<HTMLElement>('.menu-liste a, .menu-liste button')?.focus();
+    const dehors = (e: Event) => {
+      if (!racine.current?.contains(e.target as Node)) setOuvert(false);
+    };
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOuvert(false);
+      racine.current?.querySelector<HTMLElement>('.menu-bouton')?.focus();
+    };
+    document.addEventListener('pointerdown', dehors);
+    document.addEventListener('keydown', touche);
+    return () => {
+      document.removeEventListener('pointerdown', dehors);
+      document.removeEventListener('keydown', touche);
+    };
+  }, [ouvert]);
+  return (
+    <div class="menu" ref={racine}>
+      <button
+        type="button"
+        class="bouton bouton-icone menu-bouton"
+        aria-label={libelle}
+        aria-expanded={ouvert ? 'true' : 'false'}
+        aria-controls={id}
+        onClick={() => setOuvert(!ouvert)}
+      >
+        <Icone nom="plusOptions" />
+      </button>
+      <ul class="menu-liste" id={id} hidden={!ouvert}>
+        {elements.map((e) => (
+          <li key={e.libelle}>
+            {e.href ? (
+              <a href={e.href} onClick={() => setOuvert(false)}>
+                <Icone nom={e.icone} />
+                {e.libelle}
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setOuvert(false);
+                  e.faire?.();
+                }}
+              >
+                <Icone nom={e.icone} />
+                {e.libelle}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -29,15 +29,16 @@ test('premier lancement : seul au départ, puis « Ajouter une personne » ; une
 
   await aller(page, 'À faire');
   const filtres = page.getByRole('group', { name: 'Filtrer les tâches' });
-  await expect(filtres.getByRole('button')).toHaveText([
-    'Tout',
-    'Guillaume',
+  // Une ligne : Tout, Moi, puis les autres choix dans une liste (spec 009).
+  await expect(filtres.getByRole('button')).toHaveText(['Tout', 'Moi']);
+  await expect(filtres.getByLabel('Autre filtre').locator('option')).toHaveText([
+    'Autre filtre…',
     'Hélène',
     'Léo',
     'Tout le monde',
     'Au premier libre',
   ]);
-  await filtres.getByRole('button', { name: 'Léo' }).click();
+  await filtres.getByLabel('Autre filtre').selectOption({ label: 'Léo' });
   await expect(page.getByText('Sortir les poubelles')).toBeVisible();
   await expect(page.getByText('Pour Léo')).toBeAttached();
 });

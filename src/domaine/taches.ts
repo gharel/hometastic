@@ -1,17 +1,25 @@
 import { ajouterJours, ecartJours } from './dates';
 import type { Article, Assignation, CategorieSortie, Fiche, Projet, Tache } from './types';
 
-export type Groupe = 'retard' | 'aujourdhui' | 'semaine' | 'plusTard' | 'sansDate';
+export type Groupe = 'retard' | 'aujourdhui' | 'semaine' | 'mois' | 'plusTard' | 'sansDate';
 
 export const TITRES_GROUPES: Record<Groupe, string> = {
   retard: 'En retard',
   aujourdhui: 'Aujourd’hui',
   semaine: 'Cette semaine',
+  mois: 'Dans le mois',
   plusTard: 'Plus tard',
   sansDate: 'Un jour',
 };
 
-export const ORDRE_GROUPES: readonly Groupe[] = ['retard', 'aujourdhui', 'semaine', 'plusTard', 'sansDate'];
+export const ORDRE_GROUPES: readonly Groupe[] = [
+  'retard',
+  'aujourdhui',
+  'semaine',
+  'mois',
+  'plusTard',
+  'sansDate',
+];
 
 /** Kilométrage restant avant une échéance au km, ou `undefined`. */
 export function kmRestants(tache: Tache, kmFiche: number | undefined): number | undefined {
@@ -19,7 +27,10 @@ export function kmRestants(tache: Tache, kmFiche: number | undefined): number | 
   return tache.echeanceKm - kmFiche;
 }
 
-/** Groupe d’affichage : la date compte d’abord ; une échéance au km dépassée est en retard, proche (1 000 km) cette semaine. */
+/**
+ * Groupe d’affichage : la date compte d’abord (7 jours : cette semaine, 31 jours : dans le mois) ;
+ * une échéance au km dépassée est en retard, proche (1 000 km) cette semaine.
+ */
 export function groupeDe(tache: Tache, aujourdhui: string, kmFiche?: number): Groupe {
   const km = kmRestants(tache, kmFiche);
   if (km !== undefined && km <= 0) return 'retard';
@@ -27,8 +38,8 @@ export function groupeDe(tache: Tache, aujourdhui: string, kmFiche?: number): Gr
     const ecart = ecartJours(aujourdhui, tache.echeance);
     if (ecart < 0) return 'retard';
     if (ecart === 0) return 'aujourdhui';
-    if (ecart <= 7) return 'semaine';
-    return km !== undefined && km <= 1000 ? 'semaine' : 'plusTard';
+    if (ecart <= 7 || (km !== undefined && km <= 1000)) return 'semaine';
+    return ecart <= 31 ? 'mois' : 'plusTard';
   }
   if (km !== undefined) return km <= 1000 ? 'semaine' : 'plusTard';
   return 'sansDate';
@@ -49,6 +60,7 @@ export function regrouper(
     retard: [],
     aujourdhui: [],
     semaine: [],
+    mois: [],
     plusTard: [],
     sansDate: [],
   };
@@ -139,4 +151,29 @@ export function prochaineTacheDe(
         ORDRE_GROUPES.indexOf(groupeDe(a, aujourdhui, km)) -
           ORDRE_GROUPES.indexOf(groupeDe(b, aujourdhui, km)) || comparer(a, b),
     )[0];
+}
+
+/**
+ * Nombre affiché sur l’icône de l’app : tâches en retard ou du jour pour ce membre
+ * (les siennes, celles de tout le monde et celles « au premier libre »).
+ */
+export function nombrePastille(
+  taches: readonly Tache[],
+  aujourdhui: string,
+  membre: string | undefined,
+  kmParFiche: Readonly<Record<string, number>> = {},
+): number {
+  return taches.filter((t) => {
+    if (t.faite) return false;
+    if (membre && t.assignation !== membre && t.assignation !== 'nous' && t.assignation !== 'libre')
+      return false;
+    const g = groupeDe(t, aujourdhui, t.ficheId ? kmParFiche[t.ficheId] : undefined);
+    return g === 'retard' || g === 'aujourdhui';
+  }).length;
+}
+
+/** Étapes faites et total, ou `undefined` sans étape. */
+export function avancementEtapes(tache: Tache): { faites: number; total: number } | undefined {
+  const etapes = tache.sousTaches ?? [];
+  return etapes.length ? { faites: etapes.filter((e) => e.fait).length, total: etapes.length } : undefined;
 }

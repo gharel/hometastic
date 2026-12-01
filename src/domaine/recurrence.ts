@@ -58,6 +58,8 @@ export function terminerTache(tache: Tache, faiteLe: string, par?: IdMembre, kmA
     ...tache,
     faite: undefined,
     historique: [...tache.historique, passage],
+    // La prochaine fois repart avec toutes ses étapes à faire.
+    sousTaches: tache.sousTaches?.map((e) => ({ ...e, fait: false })),
     echeance: suite.echeance ?? (tache.recurrence.type === 'kilometrage' ? undefined : tache.echeance),
     echeanceKm: suite.echeanceKm,
   };

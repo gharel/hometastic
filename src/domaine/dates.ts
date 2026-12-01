@@ -107,3 +107,46 @@ export function relatif(iso: string, aujourdhui: string): string {
   if (ecart > 1) return `Dans ${ecart} j`;
   return `En retard de ${-ecart} j`;
 }
+
+/** Jour de la semaine (0 = dimanche … 6 = samedi). */
+export function jourSemaine(iso: string): number {
+  const [a, m, j] = decouper(iso);
+  return new Date(Date.UTC(a, m - 1, j)).getUTCDay();
+}
+
+/** Prochain jour de la semaine `jour` (0 à 6) strictement après `iso`. */
+export function prochainJour(iso: string, jour: number): string {
+  const ecart = (jour - jourSemaine(iso) + 7) % 7 || 7;
+  return ajouterJours(iso, ecart);
+}
+
+/** Week-end à venir : samedi prochain en semaine, dimanche le samedi, samedi suivant le dimanche. */
+export function ceWeekEnd(iso: string): string {
+  return jourSemaine(iso) === 6 ? ajouterJours(iso, 1) : prochainJour(iso, 6);
+}
+
+/** Échéance lisible d’une tâche : relative jusqu’à deux semaines (« Dans 12 j »), puis la date (« 13 déc. »). */
+export function quand(iso: string, aujourdhui: string): string {
+  const ecart = ecartJours(aujourdhui, iso);
+  return ecart > 14 ? formatCourt(iso, aujourdhui) : relatif(iso, aujourdhui);
+}
+
+/** « vendredi 5 déc. » : jour et date courte, avec l’année si elle change. */
+export function formatJour(iso: string, reference?: string): string {
+  return `${JOURS[jourSemaine(iso)] ?? ''} ${formatCourt(iso, reference)}`;
+}
+
+export type Report = 'demain' | 'week-end' | 'lundi';
+
+export const LIBELLES_REPORT: Record<Report, string> = {
+  demain: 'Demain',
+  'week-end': 'Ce week-end',
+  lundi: 'Lundi prochain',
+};
+
+/** Nouvelle échéance quand on reporte une tâche. */
+export function dateDeReport(report: Report, aujourdhui: string): string {
+  if (report === 'demain') return ajouterJours(aujourdhui, 1);
+  if (report === 'week-end') return ceWeekEnd(aujourdhui);
+  return prochainJour(aujourdhui, 1);
+}

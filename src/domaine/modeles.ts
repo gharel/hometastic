@@ -146,3 +146,49 @@ export function tachesDuModele(
     };
   });
 }
+
+// ---------- Voyage (spec 009, parcours 5 du plan) ----------
+export interface Preparatif {
+  titre: string;
+  /** Jours avant le départ. */
+  joursAvant: number;
+  /** Seulement si le foyer a un animal. */
+  siAnimaux?: boolean;
+}
+
+export const PREPARATIFS_VOYAGE: readonly Preparatif[] = [
+  { titre: 'Vérifier les papiers d’identité (passeports, cartes)', joursAvant: 60 },
+  { titre: 'Vérifier l’assurance voyage', joursAvant: 30 },
+  { titre: 'Faire garder les animaux', joursAvant: 21, siAnimaux: true },
+  { titre: 'Préparer les valises', joursAvant: 1 },
+  { titre: 'Vider le frigo et sortir les poubelles', joursAvant: 0 },
+];
+
+/** Ce qu’on met dans chaque valise par défaut (liste à cocher, modifiable). */
+export const VALISE_DE_BASE: readonly string[] = [
+  'Papiers d’identité',
+  'Chargeur de téléphone',
+  'Brosse à dents',
+  'Médicaments',
+  'Vêtements',
+  'Pyjama',
+  'Maillot de bain',
+  'Crème solaire',
+];
+
+/** Tâches avant le départ : datées d’après le début du voyage, jamais avant aujourd’hui. Fonction pure. */
+export function preparatifsVoyage(
+  debut: string | undefined,
+  aujourdhui: string,
+  avecAnimaux: boolean,
+): { titre: string; echeance?: string | undefined }[] {
+  return PREPARATIFS_VOYAGE.filter((p) => !p.siAnimaux || avecAnimaux).map((p) => {
+    if (!debut) return { titre: p.titre };
+    const date = ajouterJours(debut, -p.joursAvant);
+    return { titre: p.titre, echeance: date < aujourdhui ? aujourdhui : date };
+  });
+}
+
+/** Nom de la valise d’un membre (« Valise de Guillaume », « Valise d’Hélène », « Valise » seul). */
+export const nomValise = (prenom: string, seul: boolean) =>
+  seul ? 'Valise' : /^[aeiouyhàâéèêëîïôöûüœ]/i.test(prenom) ? `Valise d’${prenom}` : `Valise de ${prenom}`;

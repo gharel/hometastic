@@ -1,7 +1,9 @@
 import { analyserArticle, normaliser, produit, trouverProduit } from '../domaine/catalogue';
 import { nouvelId } from '../domaine/id';
 import { membresDepuisPrenoms } from '../domaine/membres';
-import { modelePour, tachesDuModele } from '../domaine/modeles';
+import { bilanCourses, coursesEnCours, decrireBilan } from '../domaine/courses';
+import { LIBELLES_REPORT, dateDeReport, type Report } from '../domaine/dates';
+import { VALISE_DE_BASE, modelePour, nomValise, preparatifsVoyage, tachesDuModele } from '../domaine/modeles';
 import { rouvrirTache, terminerTache } from '../domaine/recurrence';
 import { dateAchatBillets, devinerCategorie } from '../domaine/sorties';
 import type {
@@ -119,8 +121,60 @@ export async function ajouterArticle(
   return article;
 }
 
-export async function cocherArticle(article: Article) {
-  await depot().mettre('articles', { ...article, coche: { par: moi.value?.id, le: maintenant() } });
+const COCHE: Record<Liste['type'], string> = { courses: 'Acheté', sorties: 'Vu', checklist: 'Coché' };
+
+/** Coche un article ; « Annuler » le remet tel qu’il était (spec 008). */
+export async function cocherArticle(article: Article, { annonce = true } = {}) {
+  await depot().mettre('articles', {
+    ...article,
+    introuvable: undefined,
+    coche: { par: moi.value?.id, le: maintenant() },
+  });
+  const type = listes.value.find((l) => l.id === article.listeId)?.type ?? 'courses';
+  if (annonce)
+    annoncer(`${COCHE[type]} : ${article.nom}`, {
+      libelle: 'Annuler',
+      faire: () => depot().mettre('articles', article),
+    });
+}
+
+/** Mode magasin : « Pas trouvé » (ou l’inverse) ; l’article reste sur la liste. */
+export async function marquerIntrouvable(article: Article, introuvable: boolean) {
+  await depot().mettre('articles', { ...article, introuvable: introuvable ? maintenant() : undefined });
+}
+
+/** Remet des articles dans l’état d’avant (Annuler du mode magasin). */
+export async function restaurerArticle(article: Article) {
+  await depot().mettre('articles', article);
+}
+
+// ---------- Courses en magasin (spec 008) ----------
+/** « Faire les courses » : mode magasin, visible des autres téléphones ; les « pas trouvé » d’avant s’effacent. */
+export async function commencerCourses(liste: Liste) {
+  // Quelqu’un d’autre est déjà en magasin : on garde son bandeau (pas de « pas trouvé » effacés).
+  if (coursesEnCours(liste, Date.now()) && liste.enCourses?.par && liste.enCourses.par !== moi.value?.id)
+    return;
+  for (const a of articles.value.filter((a) => a.listeId === liste.id && a.introuvable))
+    await depot().mettre('articles', { ...a, introuvable: undefined });
+  await depot().mettre('listes', { ...liste, enCourses: { par: moi.value?.id, depuis: maintenant() } });
+}
+
+/** « Courses terminées » : bilan gardé sur la liste et montré aux autres. */
+export async function terminerCourses(liste: Liste) {
+  const depuis = liste.enCourses?.depuis ?? maintenant();
+  const bilan = bilanCourses(
+    articles.value.filter((a) => a.listeId === liste.id),
+    depuis,
+    maintenant(),
+    moi.value?.id,
+  );
+  await depot().mettre('listes', { ...liste, enCourses: undefined, dernieresCourses: bilan });
+  annoncer(`Courses terminées : ${decrireBilan(bilan)}`);
+}
+
+/** Quitter le mode magasin sans bilan (entré par erreur). */
+export async function quitterCourses(liste: Liste) {
+  await depot().mettre('listes', { ...liste, enCourses: undefined });
 }
 
 export async function decocherArticle(article: Article) {
@@ -229,19 +283,21 @@ export async function enregistrerTache(tache: Tache) {
   annoncer(enregistre('Tâche', true));
 }
 
+/** Termine (ou rouvre) une tâche ; « Annuler » remet la tâche, l’historique et la sortie liée comme avant. */
 export async function basculerTache(tache: Tache, aujourdhui: string) {
   if (tache.faite) {
     await depot().mettre('taches', rouvrirTache(tache));
     annoncer(`« ${tache.titre} » à refaire`);
     return;
   }
+  let entreeId: string | undefined;
   const km = tache.ficheId ? fiches.value.find((f) => f.id === tache.ficheId)?.km?.valeur : undefined;
   const suite = terminerTache(tache, aujourdhui, moi.value?.id, km);
   await depot().mettre('taches', suite);
   // Un virement ou un paiement fait laisse une trace datée dans l’historique de la fiche.
   if (tache.ficheId && tache.montant !== undefined)
     await depot().mettre('entrees', {
-      id: nouvelId(),
+      id: (entreeId = nouvelId()),
       ficheId: tache.ficheId,
       date: aujourdhui,
       titre: tache.titre,
@@ -254,7 +310,24 @@ export async function basculerTache(tache: Tache, aujourdhui: string) {
   if (sortie) await depot().mettre('articles', { ...sortie, billet: 'achete' });
   annoncer(
     tache.recurrence ? `« ${tache.titre} » fait, prochaine fois programmée` : `« ${tache.titre} » fait`,
+    {
+      libelle: 'Annuler',
+      faire: async () => {
+        await depot().mettre('taches', tache);
+        if (entreeId) await depot().supprimer('entrees', entreeId);
+        if (sortie) await depot().mettre('articles', sortie);
+      },
+    },
   );
+}
+
+/** Reporte une tâche (glisser vers la gauche) ; « Annuler » remet l’ancienne échéance. */
+export async function reporterTache(tache: Tache, report: Report, aujourdhui: string) {
+  await depot().mettre('taches', { ...tache, echeance: dateDeReport(report, aujourdhui) });
+  annoncer(`« ${tache.titre} » reporté : ${LIBELLES_REPORT[report].toLowerCase()}`, {
+    libelle: 'Annuler',
+    faire: () => depot().mettre('taches', tache),
+  });
 }
 
 export async function supprimerTache(tache: Tache) {
@@ -339,9 +412,42 @@ export const nouveauProjet = (type: Projet['type'] = 'voyage'): Projet => ({
   creeLe: maintenant(),
 });
 
-export async function enregistrerProjet(projet: Projet) {
+export async function enregistrerProjet(projet: Projet, avecPreparatifs = false, aujourdhui = '') {
   await depot().mettre('projets', projet);
-  annoncer(enregistre(`Projet « ${projet.nom} »`));
+  if (!avecPreparatifs) {
+    annoncer(enregistre(`Projet « ${projet.nom} »`));
+    return;
+  }
+  // Voyage : préparatifs avant le départ et une valise à cocher par personne (spec 009).
+  const auj = aujourdhui || maintenant().slice(0, 10);
+  const avecAnimaux = fiches.value.some((f) => f.type === 'animal');
+  const preparatifs = preparatifsVoyage(projet.debut, auj, avecAnimaux);
+  for (const t of preparatifs)
+    await depot().mettre('taches', { ...nouvelleTache({ assignation: 'nous' }), ...t, projetId: projet.id });
+  const membres = foyer.value?.membres ?? [];
+  let ordre = listes.value.length;
+  for (const m of membres) {
+    const valise: Liste = {
+      id: nouvelId(),
+      nom: nomValise(m.nom, membres.length === 1),
+      type: 'checklist',
+      icone: 'valise',
+      ordre: ordre++,
+      creeLe: maintenant(),
+      projetId: projet.id,
+    };
+    await depot().mettre('listes', valise);
+    for (const nom of VALISE_DE_BASE)
+      await depot().mettre('articles', {
+        id: nouvelId(),
+        listeId: valise.id,
+        nom,
+        ajoutePar: moi.value?.id,
+        ajouteLe: maintenant(),
+      });
+  }
+  const valises = membres.length > 1 ? `${membres.length} valises` : 'une valise';
+  annoncer(`Projet « ${projet.nom} » créé avec ${preparatifs.length} préparatifs et ${valises}`);
 }
 
 /** Supprime un projet et ses dépenses ; ses tâches et listes restent, sans rattachement. */

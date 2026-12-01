@@ -1,11 +1,30 @@
 import type { ComponentChildren } from 'preact';
-import { useRef, useState } from 'preact/hooks';
-import { ajouterArticle, ajouterSortie, cocherArticle, decocherArticle, toutDecocher } from '../app/actions';
-import { articles, aujourdhui, fiches, listes, ouvrir, projets } from '../app/etat';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import {
+  ajouterArticle,
+  ajouterSortie,
+  cocherArticle,
+  commencerCourses,
+  decocherArticle,
+  marquerIntrouvable,
+  quitterCourses,
+  restaurerArticle,
+  terminerCourses,
+  toutDecocher,
+} from '../app/actions';
+import { articles, aujourdhui, fiches, listes, membres, moi, ouvrir, projets } from '../app/etat';
 import { Icone, IconeArticle, Illustration } from '../app/icones';
-import { iconeListe, pluriel } from '../app/libelles';
-import { BlocTete, BoutonModifier, Vide } from '../composants/communs';
+import { iconeListe } from '../app/libelles';
+import { Astuce, BlocTete, BoutonModifier, Menu, Vide, type ElementMenu } from '../composants/communs';
 import { RAYONS, analyserArticle, chercherProduits, rayonDe } from '../domaine/catalogue';
+import {
+  ajoutRecentDAutrui,
+  bilanRecent,
+  coursesEnCours,
+  decrireBilan,
+  nomRayon,
+  trierParRayon,
+} from '../domaine/courses';
 import { formatCourt, relatif } from '../domaine/dates';
 import { CATEGORIES_SORTIE, rangerSorties } from '../domaine/sorties';
 import type { Article, Liste } from '../domaine/types';
@@ -62,15 +81,33 @@ function useAppuiLong(action: () => void) {
   };
 }
 
-function Tuile({ article, surListe, edition }: { article: Article; surListe: boolean; edition: boolean }) {
-  // Nom accessible = texte visible (WCAG 2.5.3), complété par l’action en texte masqué.
+function Tuile({
+  article,
+  surListe,
+  edition,
+  magasin = false,
+  retenir,
+}: {
+  article: Article;
+  surListe: boolean;
+  edition: boolean;
+  magasin?: boolean;
+  /** Mode magasin : garde l’état d’avant le geste pour « Annuler ». */
+  retenir?: (avant: Article) => void;
+}) {
+  // Nom accessible = texte visible (WCAG 2.5.3), complété par le rayon et l’action en texte masqué.
   const action = edition ? 'modifier' : surListe ? 'cocher' : 'remettre sur la liste';
   const { declenche, gestes } = useAppuiLong(() => ouvrir({ type: 'article', article }));
+  const par =
+    surListe && ajoutRecentDAutrui(article, moi.value?.id, Date.now())
+      ? membres.value.find((m) => m.id === article.ajoutePar)
+      : undefined;
+  const introuvable = surListe && !!article.introuvable;
   return (
-    <li>
+    <li class={magasin ? 'tuile-magasin' : undefined}>
       <button
         type="button"
-        class={`tuile ${surListe ? 'sur-liste' : 'recente'}`}
+        class={`tuile ${surListe ? 'sur-liste' : 'recente'}${par ? ' nouvelle' : ''}${introuvable ? ' introuvable' : ''}`}
         data-article={article.nom}
         {...gestes}
         onClick={() => {
@@ -79,7 +116,10 @@ function Tuile({ article, surListe, edition }: { article: Article; surListe: boo
             return;
           }
           if (edition) ouvrir({ type: 'article', article });
-          else void (surListe ? cocherArticle(article) : decocherArticle(article));
+          else if (surListe) {
+            retenir?.(article);
+            void cocherArticle(article, { annonce: !magasin });
+          } else void decocherArticle(article);
         }}
       >
         <IconeArticle article={article} />
@@ -90,10 +130,149 @@ function Tuile({ article, surListe, edition }: { article: Article; surListe: boo
         )}
         <span class="tuile-nom">{article.nom}</span>
         {article.precision && <span class="tuile-precision">{article.precision}</span>}
-        {article.urgent && surListe && <span class="drapeau">Urgent</span>}
-        <span class="vh">, {action}</span>
+        {introuvable ? (
+          <span class="drapeau">Pas trouvé</span>
+        ) : (
+          article.urgent && surListe && <span class="drapeau">Urgent</span>
+        )}
+        {par && (
+          <span class={`avatar par ${par.couleur}`} aria-hidden="true">
+            {par.nom.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <span class="vh">
+          {surListe ? `, ${nomRayon(article)}` : ''}
+          {par ? `, ajouté par ${par.nom}` : ''}, {action}
+        </span>
       </button>
+      {magasin && (
+        <button
+          type="button"
+          class="pas-trouve"
+          aria-pressed={introuvable ? 'true' : 'false'}
+          aria-label={`Pas trouvé : ${article.nom}`}
+          onClick={() => {
+            retenir?.(article);
+            void marquerIntrouvable(article, !introuvable);
+          }}
+        >
+          Pas trouvé
+        </button>
+      )}
     </li>
+  );
+}
+
+/** Garde l’écran allumé tant que le mode magasin est ouvert (quand le téléphone le permet). */
+function useEcranAllume() {
+  useEffect(() => {
+    type Verrou = { release: () => Promise<void> };
+    const verrouillage = (
+      navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<Verrou> } }
+    ).wakeLock;
+    if (!verrouillage) return;
+    let verrou: Verrou | undefined;
+    let fini = false;
+    const demander = () => {
+      if (fini || document.visibilityState !== 'visible') return;
+      verrouillage
+        .request('screen')
+        .then((v) => (fini ? void v.release() : (verrou = v)))
+        .catch(() => undefined);
+    };
+    demander();
+    document.addEventListener('visibilitychange', demander);
+    return () => {
+      fini = true;
+      document.removeEventListener('visibilitychange', demander);
+      void verrou?.release().catch(() => undefined);
+    };
+  }, []);
+}
+
+/**
+ * Mode magasin (spec 008) : grandes tuiles par rayon, achetés masqués, progression, « Annuler »
+ * le dernier geste, « Pas trouvé », « Courses terminées ».
+ */
+function ModeMagasin({ liste, contenu }: { liste: Liste; contenu: Article[] }) {
+  const [gestes, setGestes] = useState<Article[]>([]);
+  useEcranAllume();
+  const depuis = liste.enCourses?.depuis ?? '';
+  const restants = contenu.filter((a) => !a.coche);
+  const achetes = contenu.filter((a) => a.coche && a.coche.le >= depuis).length;
+  const total = achetes + restants.length;
+  const retenir = (a: Article) => setGestes((g) => [...g.slice(-19), a]);
+  return (
+    <>
+      <div class="magasin" role="region" aria-label="Mode magasin">
+        <div class="magasin-ligne">
+          <span class="mono">{liste.nom} · en magasin</span>
+          <span class="mono">
+            {achetes} sur {total}
+          </span>
+        </div>
+        <div class="progression" aria-hidden="true">
+          <span style={{ width: `${total ? Math.round((achetes / total) * 100) : 0}%` }} />
+        </div>
+        <div class="magasin-ligne">
+          <button
+            type="button"
+            class="bouton bouton-petit"
+            disabled={!gestes.length}
+            onClick={() => {
+              const avant = gestes.at(-1);
+              if (!avant) return;
+              setGestes((g) => g.slice(0, -1));
+              void restaurerArticle(avant);
+            }}
+          >
+            Annuler
+          </button>
+          <button
+            type="button"
+            class="bouton bouton-petit bouton-acide"
+            onClick={() => void terminerCourses(liste)}
+          >
+            Courses terminées
+          </button>
+        </div>
+      </div>
+      <section class="bloc" aria-labelledby="t-magasin">
+        <h2 id="t-magasin" class="vh">
+          À acheter, par rayon
+        </h2>
+        {restants.length === 0 ? (
+          <Vide>Tout est acheté. Touchez « Courses terminées ».</Vide>
+        ) : (
+          RAYONS.map(([cle, titre]) => {
+            const duRayon = restants
+              .filter((a) => rayonDe(a) === cle)
+              .sort(
+                (a, b) =>
+                  Number(!!a.introuvable) - Number(!!b.introuvable) || a.nom.localeCompare(b.nom, 'fr'),
+              );
+            if (!duRayon.length) return null;
+            return (
+              <section class="rayon" key={cle} aria-labelledby={`r-${cle}`}>
+                <h3 id={`r-${cle}`}>
+                  {titre} <span>{duRayon.length}</span>
+                </h3>
+                <ul class="tuiles">
+                  {duRayon.map((a) => (
+                    <Tuile key={a.id} article={a} surListe edition={false} magasin retenir={retenir} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })
+        )}
+      </section>
+      <p class="centre">
+        <button type="button" class="lien-bouton" onClick={() => void quitterCourses(liste)}>
+          Quitter le mode magasin sans terminer
+        </button>
+      </p>
+    </>
   );
 }
 
@@ -158,64 +337,95 @@ function SaisieArticle({ liste }: { liste: Liste }) {
           ))}
         </ul>
       )}
-      {liste.type === 'courses' && (
-        <a class="lien-bouton lien-catalogue" href={`#/catalogue/${liste.id}`}>
-          <Icone nom="grille" />
-          Toutes les icônes du catalogue
-        </a>
-      )}
     </div>
   );
 }
 
-function VueCourses({ liste, contenu }: { liste: Liste; contenu: Article[] }) {
-  const [edition, setEdition] = useState(false);
-  const aAcheter = contenu.filter((a) => !a.coche);
+/** « Hélène fait les courses », puis « Courses faites par Hélène : … » (pour les autres téléphones). */
+export function BandeauCourses({ liste }: { liste: Liste }) {
+  const maintenant = Date.now();
+  const nom = (id: string | undefined) =>
+    id && id !== moi.value?.id ? membres.value.find((m) => m.id === id)?.nom : undefined;
+  const enCours = coursesEnCours(liste, maintenant) ? nom(liste.enCourses?.par) : undefined;
+  if (enCours)
+    return (
+      <p class="bandeau" role="status">
+        <Icone nom="panier" />
+        <span>
+          <strong>{enCours} fait les courses</strong> ({liste.nom}) : ajoutez vite ce qui manque.
+        </span>
+      </p>
+    );
+  const bilan = bilanRecent(liste, maintenant);
+  const par = nom(bilan?.par);
+  if (!bilan || !par) return null;
+  return (
+    <p class="bandeau">
+      <Icone nom="valider" />
+      <span>
+        <strong>Courses faites par {par}</strong> : {decrireBilan(bilan)}.
+      </span>
+    </p>
+  );
+}
+
+function VueCourses({
+  liste,
+  contenu,
+  edition,
+  setEdition,
+}: {
+  liste: Liste;
+  contenu: Article[];
+  edition: boolean;
+  setEdition: (v: boolean) => void;
+}) {
+  const aAcheter = trierParRayon(contenu.filter((a) => !a.coche));
   const recents = contenu
     .filter((a) => a.coche)
     .sort((a, b) => (b.coche?.le ?? '').localeCompare(a.coche?.le ?? ''))
     .slice(0, 30);
   return (
     <>
+      <BandeauCourses liste={liste} />
       <SaisieArticle liste={liste} />
       <section class="bloc" aria-labelledby="t-acheter">
         <BlocTete titre="À acheter" id="t-acheter">
-          <button
-            type="button"
-            class="lien-bouton"
-            aria-pressed={edition ? 'true' : 'false'}
-            onClick={() => setEdition(!edition)}
-          >
-            <Icone nom={edition ? 'valider' : 'crayon'} />
-            {edition ? 'Terminer' : 'Modifier les articles'}
-          </button>
+          {edition ? (
+            <button type="button" class="lien-bouton" onClick={() => setEdition(false)}>
+              <Icone nom="valider" />
+              Terminer
+            </button>
+          ) : (
+            aAcheter.length > 0 && (
+              <button type="button" class="bouton bouton-petit" onClick={() => void commencerCourses(liste)}>
+                <Icone nom="panier" />
+                Faire les courses
+              </button>
+            )
+          )}
         </BlocTete>
-        <p class="aide astuce">
-          {edition
-            ? 'Touchez un article pour changer son nom, sa quantité, son icône ou son rayon, ou pour le supprimer.'
-            : 'Touchez un article pour le cocher. Pour le changer : « Modifier les articles », ou appui long sur l’article.'}
-        </p>
+        {edition ? (
+          <p class="aide astuce">
+            Touchez un article pour changer son nom, sa quantité, son icône ou son rayon, ou pour le
+            supprimer.
+          </p>
+        ) : (
+          aAcheter.length > 0 && (
+            <Astuce cle="courses-cocher">
+              Touchez un article pour le cocher. Pour le changer : appui long sur l’article, ou « Modifier les
+              articles » dans le menu.
+            </Astuce>
+          )
+        )}
         {aAcheter.length === 0 ? (
           <Vide>Rien à acheter. Ajoutez un article ou touchez un récent.</Vide>
         ) : (
-          RAYONS.map(([cle, titre]) => {
-            const duRayon = aAcheter
-              .filter((a) => rayonDe(a) === cle)
-              .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-            if (!duRayon.length) return null;
-            return (
-              <section class="rayon" key={cle} aria-labelledby={`r-${cle}`}>
-                <h3 id={`r-${cle}`}>
-                  {titre} <span>{duRayon.length}</span>
-                </h3>
-                <ul class={`tuiles${edition ? ' edition' : ''}`}>
-                  {duRayon.map((a) => (
-                    <Tuile key={a.id} article={a} surListe edition={edition} />
-                  ))}
-                </ul>
-              </section>
-            );
-          })
+          <ul class={`tuiles${edition ? ' edition' : ''}`}>
+            {aAcheter.map((a) => (
+              <Tuile key={a.id} article={a} surListe edition={edition} />
+            ))}
+          </ul>
         )}
       </section>
       {recents.length > 0 && (
@@ -295,7 +505,7 @@ function LigneSortie({ sortie }: { sortie: Article }) {
     );
   if (sortie.lieu) details.push(<span>{sortie.lieu}</span>);
   if (sortie.billet === 'a-acheter' && !sortie.coche)
-    details.push(<span class="retard">Billets à acheter</span>);
+    details.push(<span class="etiquette-miel">Billets à acheter</span>);
   if (sortie.billet === 'achete') details.push(<span>Billets achetés</span>);
   return (
     <li class={`tache${sortie.coche ? ' faite' : ''}`}>
@@ -381,13 +591,38 @@ export function Courses({ id }: { id?: string | undefined }) {
     : liste?.projetId
       ? projets.value.find((p) => p.id === liste.projetId)
       : undefined;
+  const [edition, setEdition] = useState(false);
+  useEffect(() => setEdition(false), [liste?.id]);
+  // Mode magasin : ouvert par « Faire les courses » sur ce téléphone, gardé tant que les courses durent.
+  const magasin =
+    liste?.type === 'courses' &&
+    coursesEnCours(liste, Date.now()) &&
+    !!liste.enCourses?.par &&
+    liste.enCourses.par === moi.value?.id;
+  const actions: ElementMenu[] = [];
+  if (liste) {
+    actions.push({
+      libelle: 'Modifier la liste',
+      icone: 'reglages',
+      faire: () => ouvrir({ type: 'liste', liste }),
+    });
+    if (liste.type === 'courses')
+      actions.push(
+        { libelle: 'Modifier les articles', icone: 'crayon', faire: () => setEdition(true) },
+        { libelle: 'Toutes les icônes du catalogue', icone: 'grille', href: `#/catalogue/${liste.id}` },
+      );
+  }
+  actions.push({ libelle: 'Nouvelle liste', icone: 'plus', faire: () => ouvrir({ type: 'liste' }) });
   return (
-    <section class="vue" aria-labelledby="titre-courses">
-      <h1 id="titre-courses" tabIndex={-1}>
-        {liste && liste.type !== 'courses' ? liste.nom : 'Courses'}
-        {liste && <span class="compte-titre">{restants}</span>}
-      </h1>
-      <div class="pilules" role="group" aria-label="Listes">
+    <section class={`vue${magasin ? ' mode-magasin' : ''}`} aria-labelledby="titre-courses">
+      <div class="titre-ligne">
+        <h1 id="titre-courses" tabIndex={-1}>
+          {liste && liste.type !== 'courses' ? liste.nom : 'Courses'}
+          {liste && <span class="compte-titre">{restants}</span>}
+        </h1>
+        {!magasin && <Menu libelle="Actions de la liste" elements={actions} />}
+      </div>
+      <div class="pilules" role="group" aria-label="Listes" data-hors-magasin>
         {toutes.map((l) => {
           const n = articles.value.filter((a) => a.listeId === l.id && !a.coche).length;
           return (
@@ -402,36 +637,27 @@ export function Courses({ id }: { id?: string | undefined }) {
             </a>
           );
         })}
-        <button type="button" class="pilule" onClick={() => ouvrir({ type: 'liste' })}>
-          <Icone nom="plus" />
-          Liste
-        </button>
       </div>
       {liste ? (
         <>
-          <div class="entete-liste">
-            <span class="doux">
-              {liste.type === 'courses'
-                ? pluriel(restants, 'article à acheter', 'articles à acheter')
-                : liste.type === 'sorties'
-                  ? `${restants} à voir`
-                  : 'Liste à cocher'}
-              {rattache && (
-                <>
-                  {' · '}
-                  <a href={liste.ficheId ? `#/fiche/${liste.ficheId}` : `#/projet/${liste.projetId}`}>
-                    {rattache.nom}
-                  </a>
-                </>
-              )}
-            </span>
-            <button type="button" class="lien-bouton" onClick={() => ouvrir({ type: 'liste', liste })}>
-              <Icone nom="reglages" />
-              Modifier la liste
-            </button>
-          </div>
-          {liste.type === 'courses' ? (
-            <VueCourses key={liste.id} liste={liste} contenu={contenu} />
+          {rattache && (
+            <p class="doux lien-rattache" data-hors-magasin>
+              Pour{' '}
+              <a href={liste.ficheId ? `#/fiche/${liste.ficheId}` : `#/projet/${liste.projetId}`}>
+                {rattache.nom}
+              </a>
+            </p>
+          )}
+          {magasin ? (
+            <ModeMagasin key={liste.id} liste={liste} contenu={contenu} />
+          ) : liste.type === 'courses' ? (
+            <VueCourses
+              key={liste.id}
+              liste={liste}
+              contenu={contenu}
+              edition={edition}
+              setEdition={setEdition}
+            />
           ) : liste.type === 'sorties' ? (
             <VueSorties key={liste.id} liste={liste} contenu={contenu} />
           ) : (
@@ -439,7 +665,12 @@ export function Courses({ id }: { id?: string | undefined }) {
           )}
         </>
       ) : (
-        <Vide>Aucune liste. Créez-en une avec « Liste ».</Vide>
+        <Vide>
+          Aucune liste.{' '}
+          <button type="button" class="lien-bouton" onClick={() => ouvrir({ type: 'liste' })}>
+            Nouvelle liste
+          </button>
+        </Vide>
       )}
     </section>
   );

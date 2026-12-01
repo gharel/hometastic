@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { aller, aujourdhui, creerFoyer, dansJours, enregistrer, ouvrirAjout } from './aide';
+import {
+  aller,
+  aujourdhui,
+  creerFoyer,
+  dansJours,
+  enregistrer,
+  menuListe,
+  ouvrirAjout,
+  plusDOptions,
+} from './aide';
 
 test.beforeEach(async ({ page }) => {
   await creerFoyer(page);
@@ -12,8 +21,7 @@ test('Liste : courses à tuiles, cocher, remettre, liste à cocher', async ({ pa
   await saisie.press('Enter');
   const aAcheter = (nom: string) => page.locator(`.tuile.sur-liste[data-article="${nom}"]`);
   await expect(aAcheter('Lait')).toContainText(/Lait\s*2\sl/);
-  await expect(aAcheter('Lait')).toHaveAccessibleName(/Lait.*cocher/);
-  await expect(page.getByRole('heading', { name: 'Crèmerie et œufs 1' })).toBeVisible();
+  await expect(aAcheter('Lait')).toHaveAccessibleName(/Lait.*Crèmerie et œufs.*cocher/);
 
   await saisie.fill('ban');
   await page.getByRole('button', { name: 'Bananes', exact: true }).click();
@@ -22,7 +30,9 @@ test('Liste : courses à tuiles, cocher, remettre, liste à cocher', async ({ pa
   // Un article inconnu du catalogue reçoit une pastille et va en « Divers ».
   await saisie.fill('Bougie anniversaire');
   await saisie.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Divers 1' })).toBeVisible();
+  await expect(aAcheter('Bougie anniversaire')).toHaveAccessibleName(/Divers/);
+  // Une seule grille, rangée par rayon : bananes (fruits) avant lait (crèmerie) avant la bougie (divers).
+  await expect(page.locator('.tuile.sur-liste')).toHaveText([/Bananes/, /Lait/, /Bougie/]);
 
   await aAcheter('Lait').click();
   const recent = page.locator('.tuile.recente[data-article="Lait"]');
@@ -31,7 +41,7 @@ test('Liste : courses à tuiles, cocher, remettre, liste à cocher', async ({ pa
   await expect(aAcheter('Lait')).toBeVisible();
 
   // Mode modification : précision et urgence.
-  await page.getByRole('button', { name: 'Modifier les articles' }).click();
+  await menuListe(page, 'Modifier les articles');
   await page.locator('.tuile[data-article="Bananes"]').click();
   await page.getByLabel('Quantité ou précision').fill('x6');
   await page.getByLabel('Urgent').check();
@@ -41,7 +51,7 @@ test('Liste : courses à tuiles, cocher, remettre, liste à cocher', async ({ pa
   await expect(aAcheter('Bananes')).toContainText('Urgent');
 
   // Liste à cocher.
-  await page.getByRole('button', { name: 'Liste', exact: true }).first().click();
+  await menuListe(page, 'Nouvelle liste');
   await page.getByLabel('Nom').fill('Valise d’Hélène');
   await page.getByRole('radio', { name: 'À cocher (valise, préparatifs)' }).check();
   await enregistrer(page);
@@ -59,6 +69,7 @@ test('Tâche : création, récurrence, assignation, filtre', async ({ page }) =>
   await page.getByLabel('Quoi').fill('Payer la facture d’eau');
   await page.getByLabel('Quand').fill(aujourdhui());
   await page.getByRole('radio', { name: 'Hélène' }).check();
+  await plusDOptions(page);
   await page.getByLabel('Répéter').selectOption('mois');
   await enregistrer(page);
 
@@ -69,9 +80,9 @@ test('Tâche : création, récurrence, assignation, filtre', async ({ page }) =>
   await expect(groupeJour.getByText('Tous les mois')).toBeVisible();
 
   // Filtre : visible pour Hélène, pas pour Guillaume seul.
-  await page.getByRole('button', { name: 'Guillaume', exact: true }).click();
+  await page.getByRole('button', { name: 'Moi', exact: true }).click();
   await expect(page.getByText('Payer la facture d’eau')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hélène', exact: true }).click();
+  await page.getByLabel('Autre filtre').selectOption({ label: 'Hélène' });
   await expect(page.getByText('Payer la facture d’eau')).toBeVisible();
   await page.getByRole('button', { name: 'Tout', exact: true }).click();
 
@@ -79,7 +90,7 @@ test('Tâche : création, récurrence, assignation, filtre', async ({ page }) =>
   await page.getByRole('button', { name: 'Terminer : Payer la facture d’eau' }).click();
   await expect(page.getByRole('region', { name: 'Aujourd’hui' })).toHaveCount(0);
   await expect(
-    page.getByRole('region', { name: 'Plus tard' }).getByText('Payer la facture d’eau'),
+    page.getByRole('region', { name: 'Dans le mois' }).getByText('Payer la facture d’eau'),
   ).toBeVisible();
 
   // Tâche simple : faite puis rouverte.
@@ -109,6 +120,7 @@ test('Fiche : véhicule (kilométrage, échéance au km, historique) et personne
 
   await page.getByRole('button', { name: 'Échéance' }).click();
   await page.getByLabel('Quoi').fill('Vidange');
+  await plusDOptions(page);
   await page.getByLabel('Répéter').selectOption('km');
   await page.getByLabel('Tous les (km)').fill('15000');
   await enregistrer(page);
@@ -177,6 +189,8 @@ test('Projet : voyage avec tâches, liste rattachée, budget ; données conserv�
   await page.getByLabel('Début').fill(dansJours(25));
   await page.getByLabel('Fin').fill(dansJours(39));
   await page.getByLabel(/Budget prévu/).fill('350000');
+  // Les préparatifs habituels ont leur propre test (rapidite.spec.ts).
+  await page.getByLabel('Préparatifs habituels').uncheck();
   await enregistrer(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Vacances aux îles' })).toBeVisible();
   await expect(page.getByText(/Dans 25\sj/)).toBeVisible();

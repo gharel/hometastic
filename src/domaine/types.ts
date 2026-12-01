@@ -40,6 +40,17 @@ export interface Liste extends Rattachement {
   icone?: string | undefined;
   ordre: number;
   creeLe: string;
+  /** Courses en cours (mode magasin) : visible des autres téléphones du foyer (spec 008). */
+  enCourses?: { par?: IdMembre | undefined; depuis: string } | undefined;
+  /** Bilan des dernières courses terminées. */
+  dernieresCourses?: BilanCourses | undefined;
+}
+
+export interface BilanCourses {
+  par?: IdMembre | undefined;
+  le: string;
+  achetes: number;
+  introuvables: number;
 }
 
 export interface Article {
@@ -58,6 +69,8 @@ export interface Article {
   ajouteLe: string;
   /** Courses : acheté ; À voir : vu ; à cocher : fait. */
   coche?: { par?: IdMembre | undefined; le: string } | undefined;
+  /** Mode magasin : « Pas trouvé » (date et heure), effacé à l’achat ou aux courses suivantes. */
+  introuvable?: string | undefined;
   // Liste « À voir » (films, spectacles, soirées) :
   categorie?: CategorieSortie | undefined;
   /** Date de la séance ou de la soirée (AAAA-MM-JJ). */
@@ -78,6 +91,12 @@ export type Recurrence =
   | { type: 'calendaire'; unite: UniteCalendaire; intervalle: number }
   | { type: 'apres'; jours: number }
   | { type: 'kilometrage'; km: number; ouMois?: number | undefined };
+
+export interface Etape {
+  id: string;
+  titre: string;
+  fait: boolean;
+}
 
 export interface Passage {
   par?: IdMembre | undefined;
@@ -105,6 +124,8 @@ export interface Tache extends Rattachement {
   montant?: number | undefined;
   /** Durée en minutes ; à défaut, estimée d’après le titre (`durees.ts`). */
   duree?: number | undefined;
+  /** Étapes (sous-tâches) ; chiffrées avec le titre pour une tâche de santé. */
+  sousTaches?: Etape[] | undefined;
   creeePar?: IdMembre | undefined;
   creeeLe: string;
   faite?: Passage | undefined;

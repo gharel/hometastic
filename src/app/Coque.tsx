@@ -28,6 +28,8 @@ const ONGLETS: readonly (readonly [Onglet, NomIcone])[] = [
   ['nous', 'nous'],
 ];
 
+const ECRANS_AVEC_FAB: readonly Route['ecran'][] = ['aujourdhui', 'a-faire', 'foyer'];
+
 function Ecran({ r }: { r: Route }) {
   switch (r.ecran) {
     case 'aujourdhui':
@@ -89,12 +91,25 @@ function Annonce() {
   useEffect(() => {
     if (!a) return;
     setVisible(true);
-    const minuterie = setTimeout(() => setVisible(false), 3500);
+    // Une annonce avec « Annuler » reste plus longtemps : le temps de toucher le bouton.
+    const minuterie = setTimeout(() => setVisible(false), a.action ? 6000 : 3500);
     return () => clearTimeout(minuterie);
   }, [a?.n]);
   return (
     <div class="toast" role="status" hidden={!visible || !a}>
-      {a?.texte}
+      <span>{a?.texte}</span>
+      {a?.action && (
+        <button
+          type="button"
+          class="toast-action"
+          onClick={() => {
+            setVisible(false);
+            void a.action?.faire();
+          }}
+        >
+          {a.action.libelle}
+        </button>
+      )}
     </div>
   );
 }
@@ -160,9 +175,11 @@ export function Coque() {
   const f = foyer.value;
   if (!f) return <Accueil />;
   const pastille = PASTILLES[etatSynchro.value];
+  // Bouton Ajouter seulement là où il sert (spec 008) : Courses a sa saisie, les fiches leurs « + ».
+  const avecFab = ECRANS_AVEC_FAB.includes(r.ecran);
 
   return (
-    <div class="app">
+    <div class={`app${avecFab ? ' avec-fab' : ''}`}>
       <a
         class="lien-evitement"
         href="#contenu"
@@ -226,14 +243,16 @@ export function Coque() {
         </main>
       </div>
 
-      <button
-        type="button"
-        class="fab"
-        aria-label="Ajouter un article, une tâche, une fiche ou un projet"
-        onClick={() => ouvrir({ type: 'ajout' })}
-      >
-        <Icone nom="plus" />
-      </button>
+      {avecFab && (
+        <button
+          type="button"
+          class="fab"
+          aria-label="Ajouter un article, une tâche, une fiche ou un projet"
+          onClick={() => ouvrir({ type: 'ajout' })}
+        >
+          <Icone nom="plus" />
+        </button>
+      )}
       <Feuilles />
       <Annonce />
     </div>
