@@ -196,9 +196,14 @@ h1:focus {
 .navigation ul a[aria-current='page'] svg {
   color: var(--primaire);
 }
+/* La colonne prend toute la largeur (en-tête jusqu’au bord) ; l’écran se centre au-delà de 1200 px. */
 .colonne {
+  min-width: 0;
   padding: 0 16px calc(130px + env(safe-area-inset-bottom));
-  max-width: 960px;
+}
+.vue {
+  max-width: 1200px;
+  margin-inline: auto;
 }
 
 .barre {

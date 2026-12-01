@@ -92,6 +92,33 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
+test('grand écran : en-tête sur toute la largeur, écran centré', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await creerFoyer(page);
+  for (const ecran of ECRANS) {
+    await aller(page, ecran);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const m = await page.evaluate(() => {
+      const boite = (s: string) => {
+        const el = document.querySelector(s);
+        if (!el) throw new Error(`${s} introuvable`);
+        return el.getBoundingClientRect();
+      };
+      const vue = boite('.vue');
+      const contenu = boite('#contenu');
+      return {
+        barre: Math.round(boite('.barre').right),
+        largeur: document.documentElement.clientWidth,
+        gauche: Math.round(vue.left - contenu.left),
+        droite: Math.round(contenu.right - vue.right),
+      };
+    });
+    expect(m.barre, `${ecran} : en-tête jusqu’au bord`).toBe(m.largeur);
+    expect(m.gauche, `${ecran} : écran centré`).toBeGreaterThan(100);
+    expect(Math.abs(m.gauche - m.droite), `${ecran} : écran centré`).toBeLessThanOrEqual(1);
+  }
+});
+
 async function controler(page: Page, nom: string, projet: string) {
   await page.evaluate(() => document.fonts.ready);
   const debord = await page.evaluate(
