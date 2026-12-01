@@ -1,16 +1,19 @@
-/* Charte propre à Hometastic (validée le 25 novembre 2026), reprise de la maquette de référence. */
-/* ---------- Jetons : seul endroit où une couleur est écrite (charte propre à Hometastic) ---------- */
+/* Hometastic. Socle commun des applis perso (socle-shadcn.css, shadcn/ui) importé avant :
+   ici, la couleur de marque (bleu nuit validé), les tuiles, les membres et les états. */
+/* ---------- Jetons : seul endroit où une couleur est écrite ---------- */
 :root {
-  --fond: #f6f3ee;
-  --surface: #ffffff;
-  --surface-2: #ece7df;
-  --trait: #e3ddd3;
-  --bord-controle: #8c857a;
-  --texte: #22252b;
-  --texte-doux: #676259;
-  --primaire: #22416a;
-  --sur-primaire: #ffffff;
-  --primaire-doux: #e3e9f2;
+  --marque: #22416a;
+  --marque-sombre: oklch(0.8 0.092 262);
+  --fond: var(--background);
+  --surface: var(--card);
+  --surface-2: var(--muted);
+  --trait: var(--border);
+  --bord-controle: var(--input);
+  --texte: var(--foreground);
+  --texte-doux: var(--muted-foreground);
+  --primaire: var(--primary);
+  --sur-primaire: var(--primary-foreground);
+  --primaire-doux: var(--primary-soft);
   --tuile: #22416a;
   --sur-tuile: #ffffff;
   --tuile-doux: #c9d6e8;
@@ -26,55 +29,27 @@
   --sur-membre: #ffffff;
   --ok: #2b7a66;
   --bientot: #e39b2b;
-  --alerte: #b9382a;
-  --voile: rgba(20, 24, 32, 0.45);
-  --verre: rgba(246, 243, 238, 0.9);
-  --ombre: 0 1px 2px rgba(34, 37, 43, 0.06), 0 4px 14px rgba(34, 37, 43, 0.06);
+  --alerte: var(--destructive);
+  --voile: var(--overlay);
+  --verre: color-mix(in oklch, var(--background) 92%, transparent);
+  --ombre: var(--shadow-sm);
   --ombre-tuile: 0 1px 2px rgba(34, 65, 106, 0.12), 0 6px 14px rgba(34, 65, 106, 0.16);
-  --police: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --police: var(--font-sans);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --fond: #111419;
-    --surface: #1a1e25;
-    --surface-2: #242a33;
-    --trait: #2c323c;
-    --bord-controle: #7d848f;
-    --texte: #eef0f3;
-    --texte-doux: #a2a8b2;
-    --primaire: #8fb4e8;
-    --sur-primaire: #0e1726;
-    --primaire-doux: #1e2b3e;
     --tuile: #2a4a78;
     --ok: #4cc2a0;
     --bientot: #f2b33d;
-    --alerte: #ff8a7a;
-    --voile: rgba(0, 0, 0, 0.6);
-    --verre: rgba(17, 20, 25, 0.9);
-    --ombre: 0 0 0 1px #262c35;
     --ombre-tuile: none;
   }
 }
 :root[data-theme='dark'] {
-  --fond: #111419;
-  --surface: #1a1e25;
-  --surface-2: #242a33;
-  --trait: #2c323c;
-  --bord-controle: #7d848f;
-  --texte: #eef0f3;
-  --texte-doux: #a2a8b2;
-  --primaire: #8fb4e8;
-  --sur-primaire: #0e1726;
-  --primaire-doux: #1e2b3e;
   --tuile: #2a4a78;
   --ok: #4cc2a0;
   --bientot: #f2b33d;
-  --alerte: #ff8a7a;
-  --voile: rgba(0, 0, 0, 0.6);
-  --verre: rgba(17, 20, 25, 0.9);
-  --ombre: 0 0 0 1px #262c35;
   --ombre-tuile: none;
   color-scheme: dark;
 }
@@ -95,7 +70,7 @@ body {
   margin: 0;
   background: var(--fond);
   color: var(--texte);
-  font: 500 16px/1.45 var(--police);
+  font: 400 16px/1.5 var(--police);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -126,7 +101,7 @@ svg.ico {
   stroke: none;
 }
 :focus-visible {
-  outline: 3px solid var(--primaire);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 [hidden] {
@@ -157,9 +132,9 @@ h1:focus {
   z-index: 60;
   background: var(--primaire);
   color: var(--sur-primaire);
-  padding: 10px 16px;
-  border-radius: 12px;
-  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  font-weight: 500;
 }
 .lien-evitement:focus {
   left: 16px;
@@ -196,34 +171,30 @@ h1:focus {
   justify-content: center;
   gap: 2px;
   min-height: 52px;
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   text-decoration: none;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--texte-doux);
 }
 .navigation ul a svg {
-  width: 24px;
-  height: 24px;
-  stroke-width: 1.8;
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
 }
 .nav-ico {
   display: grid;
   place-items: center;
   width: 56px;
   height: 30px;
-  border-radius: 15px;
+  border-radius: var(--radius-md);
   transition: background 0.25s var(--ease);
 }
 .navigation ul a[aria-current='page'] {
-  color: var(--primaire);
-  font-weight: 700;
-}
-.navigation ul a[aria-current='page'] .nav-ico {
-  background: var(--primaire-doux);
+  color: var(--texte);
 }
 .navigation ul a[aria-current='page'] svg {
-  stroke-width: 2.2;
+  color: var(--primaire);
 }
 .colonne {
   padding: 0 16px calc(130px + env(safe-area-inset-bottom));
@@ -248,13 +219,12 @@ h1:focus {
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 16px;
+  font-weight: 600;
 }
 .logo {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   fill: none;
   stroke: none;
 }
@@ -275,13 +245,14 @@ h1:focus {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 36px;
   margin-left: auto;
   min-width: 0;
   padding: 3px 12px 3px 4px;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: var(--ombre);
+  border: 1px solid var(--bord-controle);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  box-shadow: var(--shadow-xs);
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
@@ -336,35 +307,38 @@ h1:focus {
 @media (min-width: 900px) {
   .app {
     display: grid;
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
   .navigation {
     position: sticky;
     top: 0;
     height: 100dvh;
     border-top: 0;
-    border-right: 1px solid var(--trait);
-    background: var(--surface);
+    border-right: 1px solid var(--sidebar-border);
+    background: var(--sidebar);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    padding: 22px 14px;
+    padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 26px;
+    gap: 8px;
   }
   .nav-marque {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    justify-content: center;
+    gap: 0;
+    min-height: 44px;
     padding: 0 8px;
     text-decoration: none;
+    font-size: 13px;
   }
   .nav-marque .marque {
-    font-size: 24px;
+    font-size: 16px;
   }
   .nav-marque .logo {
-    width: 38px;
-    height: 38px;
+    width: 28px;
+    height: 28px;
   }
   .navigation ul {
     display: flex;
@@ -374,27 +348,32 @@ h1:focus {
   .navigation ul a {
     flex-direction: row;
     justify-content: flex-start;
-    gap: 10px;
-    font-size: 15px;
-    padding: 4px 6px;
-    min-height: 46px;
+    gap: 8px;
+    font-size: 14px;
+    padding: 6px 8px;
+    min-height: 36px;
+    color: var(--sidebar-foreground);
   }
+  .navigation ul a svg {
+    width: 16px;
+    height: 16px;
+  }
+  .navigation ul a:hover,
   .navigation ul a[aria-current='page'] {
-    background: var(--primaire-doux);
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+  .navigation ul a[aria-current='page'] svg {
+    color: inherit;
   }
   .nav-ico {
-    width: 36px;
-    height: 32px;
-  }
-  .navigation ul a[aria-current='page'] .nav-ico {
-    background: none;
+    width: auto;
+    height: auto;
   }
   .nav-pied {
     display: block;
     margin-top: auto;
-    padding: 14px;
-    border-radius: 14px;
-    background: var(--surface-2);
+    padding: 12px 8px;
     color: var(--texte-doux);
     font-size: 13px;
   }
@@ -408,35 +387,37 @@ h1:focus {
     padding: 0 40px 80px;
   }
   .barre {
+    min-height: 56px;
     margin: 0 -40px;
-    padding: 14px 40px 10px;
+    padding: 6px 40px;
+    border-bottom: 1px solid var(--trait);
   }
 }
 
 /* ---------- Titres et blocs ---------- */
 .vue h1 {
-  margin: 10px 0 2px;
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1.1;
+  margin: 12px 0 2px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: -0.025em;
 }
 @media (min-width: 900px) {
   .vue h1 {
-    font-size: 38px;
-    margin-top: 18px;
+    font-size: 30px;
+    margin-top: 28px;
   }
 }
 .compte-titre {
   display: inline-block;
   vertical-align: 0.35em;
   margin-left: 8px;
-  padding: 2px 9px;
-  border-radius: 12px;
-  background: var(--primaire-doux);
-  color: var(--primaire);
-  font-size: 14px;
-  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pastille);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0;
 }
 .chapeau {
@@ -445,11 +426,11 @@ h1:focus {
   line-height: 1.45;
   color: var(--texte-doux);
   max-width: 46ch;
-  font-weight: 500;
+  font-weight: 400;
 }
 .chapeau strong {
   color: var(--texte);
-  font-weight: 700;
+  font-weight: 600;
 }
 .bloc {
   margin-top: 26px;
@@ -463,9 +444,9 @@ h1:focus {
 }
 .bloc-tete h2 {
   margin: 0;
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -0.015em;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .bloc-tete .mono {
   color: var(--texte-doux);
@@ -473,7 +454,7 @@ h1:focus {
 }
 .bloc-tete a.mono {
   color: var(--primaire);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .actions {
@@ -484,26 +465,37 @@ h1:focus {
 }
 .carte {
   background: var(--surface);
-  border-radius: 16px;
+  border: 1px solid var(--trait);
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 
-/* ---------- Boutons et pastilles ---------- */
+/* ---------- Boutons (shadcn : secondaire par défaut, plein = principal) et pastilles ---------- */
 .bouton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: var(--control-h);
   padding: 0 16px;
-  border-radius: 12px;
-  border: 0;
-  background: var(--primaire-doux);
-  color: var(--primaire);
-  font-size: 15px;
-  font-weight: 700;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.bouton:hover {
+  background: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+}
+.bouton svg {
+  width: 16px;
+  height: 16px;
 }
 .bouton-plein,
 .bouton-acide,
@@ -511,21 +503,30 @@ h1:focus {
   background: var(--primaire);
   color: var(--sur-primaire);
 }
+.bouton-plein:hover,
+.bouton-acide:hover,
+.bouton[aria-pressed='true']:hover {
+  background: color-mix(in oklch, var(--primaire) 90%, var(--background));
+}
 .bouton-icone {
-  width: 40px;
-  min-height: 40px;
+  width: var(--control-h);
+  min-height: var(--control-h);
   padding: 0;
   flex: none;
-  border-radius: 50%;
-  background: var(--surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--bord-controle);
+  background: var(--background);
   color: var(--texte);
-  box-shadow: var(--ombre);
+  box-shadow: var(--shadow-xs);
+}
+.bouton-icone:hover {
+  background: var(--accent);
 }
 .bouton-petit {
-  min-height: 36px;
+  min-height: var(--control-h-sm);
   padding: 0 12px;
   font-size: 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 .bouton:disabled {
   opacity: 0.55;
@@ -550,7 +551,7 @@ h1:focus {
   min-height: 40px;
   padding: 0 14px;
   border: 0;
-  border-radius: 20px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--ombre);
   font-size: 14px;
@@ -580,7 +581,7 @@ h1:focus {
   display: inline-grid;
   place-items: center;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   color: var(--sur-membre);
 }
@@ -615,7 +616,7 @@ h1:focus {
   width: 100%;
   aspect-ratio: 1 / 1;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -644,11 +645,11 @@ h1:focus {
   background: var(--miel);
   color: var(--sur-miel);
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
 }
 .tuile-nom {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
@@ -692,7 +693,7 @@ h1:focus {
   background: var(--miel);
   color: var(--sur-miel);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
 }
 .tuile.nouvelle {
@@ -719,7 +720,7 @@ h1:focus {
   gap: 6px;
   margin: 18px 4px 8px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texte-doux);
 }
 .rayon h3 span {
@@ -742,7 +743,7 @@ h1:focus {
   margin-top: 14px;
   padding: 0 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--ombre);
   text-align: left;
@@ -759,7 +760,7 @@ h1:focus {
   padding: 4px 12px;
   display: grid;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .suggestion {
@@ -780,7 +781,7 @@ h1:focus {
 }
 .suggestion strong {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
 }
 .suggestion .mono {
   display: block;
@@ -796,7 +797,7 @@ h1:focus {
   z-index: 10;
   margin: 12px 0 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--tuile);
   color: var(--sur-tuile);
   box-shadow: var(--ombre-tuile);
@@ -855,7 +856,7 @@ h1:focus {
   margin-top: 28px;
   padding: 14px;
   border: 1.5px dashed var(--bord-controle);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
 }
 .demo > .mono {
   color: var(--texte-doux);
@@ -872,7 +873,7 @@ h1:focus {
   margin: 0;
   padding: 0 12px 0 4px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .tache {
@@ -913,7 +914,7 @@ h1:focus {
 .tache-titre {
   margin: 0;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25;
 }
 .tache.faite .tache-titre {
@@ -944,7 +945,7 @@ h1:focus {
 }
 .retard {
   color: var(--alerte);
-  font-weight: 700;
+  font-weight: 600;
 }
 .projets {
   list-style: none;
@@ -956,14 +957,14 @@ h1:focus {
 }
 .projet {
   padding: 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: var(--ombre);
 }
 .projet h3 {
   margin: 0 0 2px;
   font-size: 17px;
-  font-weight: 750;
+  font-weight: 600;
 }
 .projet .mono {
   font-weight: 500;
@@ -989,7 +990,7 @@ h1:focus {
   margin: 0;
   padding: 0 14px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .routine {
@@ -1004,7 +1005,7 @@ h1:focus {
 }
 .routine-nom {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .routine-etat {
   font-size: 13px;
@@ -1013,7 +1014,7 @@ h1:focus {
 }
 .routine-etat.urgent {
   color: var(--alerte);
-  font-weight: 700;
+  font-weight: 600;
 }
 .routine .bouton {
   grid-column: 2;
@@ -1049,13 +1050,13 @@ h1:focus {
 }
 .equipement {
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: var(--ombre);
 }
 .equipement strong {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
 }
 .equipement .mono {
   font-size: 13px;
@@ -1064,7 +1065,7 @@ h1:focus {
 }
 .equipement .bientot-texte {
   color: var(--alerte);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ---------- Nous ---------- */
@@ -1073,7 +1074,7 @@ h1:focus {
   margin: 0;
   padding: 0 14px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .appareil {
@@ -1090,7 +1091,7 @@ h1:focus {
   color: var(--primaire);
 }
 .appareil strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 .appareil .mono {
   font-size: 13px;
@@ -1099,7 +1100,7 @@ h1:focus {
 }
 .appareil > .mono:last-child {
   color: var(--ok);
-  font-weight: 700;
+  font-weight: 600;
 }
 .domaines {
   list-style: none;
@@ -1118,19 +1119,19 @@ h1:focus {
   min-height: 52px;
   padding: 8px 10px 8px 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--ombre);
   text-align: left;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .equilibre {
   display: grid;
   gap: 12px;
   padding: 14px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .equilibre-ligne {
@@ -1145,7 +1146,7 @@ h1:focus {
 .partage {
   display: flex;
   height: 28px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   gap: 2px;
 }
@@ -1154,7 +1155,7 @@ h1:focus {
   align-items: center;
   padding: 0 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--sur-membre);
 }
 .partage .a {
@@ -1170,7 +1171,7 @@ h1:focus {
   display: grid;
   gap: 4px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .modeles {
@@ -1189,7 +1190,7 @@ h1:focus {
   align-items: center;
   padding: 12px 14px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: var(--ombre);
   text-align: left;
@@ -1202,7 +1203,7 @@ h1:focus {
 }
 .modele strong {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
 }
 .modele .mono {
   font-size: 13px;
@@ -1247,7 +1248,7 @@ dialog.feuille {
   margin: auto auto 0;
   padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
   border: 0;
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--surface);
   color: var(--texte);
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12);
@@ -1258,14 +1259,14 @@ dialog.feuille::backdrop {
 @media (min-width: 900px) {
   dialog.feuille {
     margin: auto;
-    border-radius: 24px;
+    border-radius: var(--radius-xl);
     padding: 22px;
   }
 }
 .feuille h2 {
   margin: 0;
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .feuille-tete {
@@ -1282,13 +1283,19 @@ dialog.feuille::backdrop {
 }
 .champ {
   width: 100%;
-  min-height: 52px;
-  padding: 12px 14px;
-  border: 1.5px solid var(--bord-controle);
-  border-radius: 12px;
-  background: var(--fond);
+  min-height: var(--control-h);
+  padding: 4px 12px;
+  border: 1px solid var(--bord-controle);
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: var(--shadow-xs);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 400;
+}
+@media (pointer: fine) {
+  .champ {
+    font-size: 14px;
+  }
 }
 .aide {
   margin: 6px 0 0;
@@ -1327,7 +1334,7 @@ dialog.feuille::backdrop {
 }
 .apercu strong {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
 }
 .apercu .mono {
   font-size: 13px;
@@ -1343,7 +1350,7 @@ dialog.feuille::backdrop {
   width: max-content;
   max-width: min(92vw, 440px);
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--texte);
   color: var(--fond);
   font-size: 14px;
@@ -1366,9 +1373,9 @@ dialog.feuille::backdrop {
   min-height: 44px;
   margin: 4px 0 -8px -6px;
   padding: 0 8px 0 4px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--primaire);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
 }
 .retour svg {
@@ -1399,7 +1406,7 @@ dialog.feuille::backdrop {
   min-height: 128px;
   padding: 14px;
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--ombre);
   text-align: left;
@@ -1412,7 +1419,7 @@ dialog.feuille::backdrop {
 }
 .fiche strong {
   font-size: 16px;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1.2;
 }
 .fiche .sous {
@@ -1422,14 +1429,14 @@ dialog.feuille::backdrop {
 }
 .fiche .alerte-texte {
   color: var(--alerte);
-  font-weight: 700;
+  font-weight: 600;
 }
 .fiche-cadenas {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primaire);
 }
 .fiche-cadenas svg,
@@ -1443,7 +1450,7 @@ dialog.feuille::backdrop {
   margin: 0;
   padding: 0 14px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .lignes > li + li {
@@ -1475,7 +1482,7 @@ dialog.feuille::backdrop {
 }
 .ligne strong {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
 .ligne .sous {
@@ -1486,7 +1493,7 @@ dialog.feuille::backdrop {
 }
 .ligne .droite {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texte-doux);
   text-align: right;
   white-space: nowrap;
@@ -1503,7 +1510,7 @@ dialog.feuille::backdrop {
   align-items: flex-start;
   margin-top: 14px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--primaire-doux);
   color: var(--primaire);
   font-size: 14px;
@@ -1522,13 +1529,13 @@ dialog.feuille::backdrop {
   gap: 12px;
   padding: 14px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .grand-chiffre strong {
   display: block;
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -1541,7 +1548,7 @@ dialog.feuille::backdrop {
   margin-top: 14px;
   padding: 14px;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--ombre);
 }
 .avancement .chiffres {
@@ -1570,4 +1577,16 @@ dialog.feuille::backdrop {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Bouton fantôme (shadcn ghost) : actions d'icône de la barre du haut, comme dans les autres applis */
+.bouton-fantome,
+.bouton-fantome.bouton-icone {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.bouton-fantome:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
 }

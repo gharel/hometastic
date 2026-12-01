@@ -1,4 +1,5 @@
-import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/geist';
+import './styles/socle-shadcn.css';
 import './styles/nid.css';
 import './styles/app.css';
 import { render } from 'preact';
