@@ -1,6 +1,6 @@
 # Plan produit et technique : Hometastic
 
-> Statut : **validé le 25 novembre 2026** (plan, conception, charte). « Hometastic » est le nom de travail (le foyer d’un couple qui s’agrandira). Analyse préalable : `docs/BENCHMARK.md`. Maquette de référence : `maquette/index.html` (captures dans `docs/captures/`). Registre des décisions : `docs/DECISIONS.md`.
+> Statut : **validé le 25 novembre 2026** (plan, conception, charte). « Hometastic » est le nom de travail (le foyer d’un couple qui s’agrandira). Analyse préalable : `docs/BENCHMARK.md`. Ancienne maquette : `maquette/index.html`, plus la référence visuelle depuis le socle commun (décision 73) ; captures de l’app dans `docs/captures/`. Registre des décisions : `docs/DECISIONS.md`.
 >
 > **Exigence n°1** : la liste de courses et les tâches sont **synchronisées entre les deux téléphones** du couple, dès le premier lot livré.
 
@@ -33,7 +33,7 @@ Un bouton **Ajouter** toujours visible ouvre la **saisie rapide** : une seule li
 - **Santé chiffrée** : tout ce qui touche à la santé est chiffré sur les téléphones avant d’être envoyé ; le serveur ne stocke que des données illisibles (section 5).
 - **Sans publicité ni pistage** : aucune revente d’intention d’achat, aucune télémétrie, export JSON complet du foyer.
 - **Bienveillant** : l’équilibre est montré, jamais transformé en compétition ou en reproche. Pas de classement par défaut.
-- **Charte propre à Hometastic**, validée le 25 novembre 2026 (comme Fournée a la sienne ; la charte « gh. » de `www/perso` convient à une page vitrine, pas à une app de tous les jours) : DM Sans, fond crème, cartes blanches arrondies à ombre douce, bleu nuit en couleur principale (boutons, onglet actif, tuiles à acheter façon Bring!), miel en accent (nouveautés, urgent). Une couleur par membre du foyer (vert sapin, terre cuite), toujours accompagnée de l’initiale. Pas de capitales ni de grain. Thème clair, sombre ou système, verrouillé contre le mode nuit de Brave (Dark Reader).
+- **Socle commun des applis perso** depuis le 1er décembre 2026 (décisions 73 et 74, qui remplacent la charte propre validée le 25 novembre : DM Sans, fond crème) : shadcn/ui en CSS pur, police Inter, fond neutre blanc ou presque noir, cartes, boutons et champs shadcn. Hometastic n’y pose que sa couleur de marque, le bleu nuit (boutons, onglet actif, tuiles à acheter façon Bring!), le miel en accent (nouveautés, urgent) et une couleur par membre du foyer, toujours accompagnée de l’initiale. Pas de capitales ni de grain. Thème clair, sombre ou système, verrouillé contre le mode nuit de Brave (Dark Reader).
 - **Accessible** (WCAG 2.2 AA, testé avec VoiceOver) et en français soigné.
 
 ### Hors périmètre

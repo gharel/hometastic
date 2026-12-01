@@ -25,11 +25,11 @@ Au premier lancement, Hometastic demande vos prénoms et crée le foyer (une lis
 | Foyer       | **Fiche** (maison, véhicule, personne, papiers) avec infos, kilométrage, santé chiffrée, échéances, historique et coûts ; **Projet** avec tâches, listes, budget                                                                                                                         |
 | Nous        | **Analyse** (qui fait quoi, charge mentale, temps par domaine, historique, rééquilibrage), membre de ce téléphone, synchronisation, code de secours, sauvegarde                                                                                                                          |
 
-Sans publicité ni télémétrie. **Santé chiffrée sur le téléphone** avant tout enregistrement (ADR 0004). Charte propre à Hometastic (DM Sans, crème, bleu nuit, miel), thème clair, sombre ou système, installable (PWA).
+Sans publicité ni télémétrie. **Santé chiffrée sur le téléphone** avant tout enregistrement (ADR 0004). Socle commun des applis perso (shadcn/ui, police Inter, fond neutre) avec le bleu nuit de Hometastic en couleur de marque et le miel en accent, thème clair, sombre ou système, installable (PWA).
 
 ## Maquette
 
-`maquette/index.html` reste la référence visuelle (fichier autonome, données fictives). Elle montre aussi ce qui n’est pas encore construit : mode magasin, point de la semaine.
+`maquette/index.html` est la maquette de cadrage (fichier autonome, données fictives, DM Sans et fond crème), gardée pour mémoire et publiée sous `/hometastic/maquette/`. Ce n’est plus la référence visuelle : depuis le 1er décembre 2026, l’app suit le socle commun des applis perso (décision 73). Elle montre encore des idées non construites : mode magasin, point de la semaine.
 
 ## Documentation
 
