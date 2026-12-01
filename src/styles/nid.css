@@ -31,7 +31,7 @@
   --bientot: #e39b2b;
   --alerte: var(--destructive);
   --voile: var(--overlay);
-  --verre: color-mix(in oklch, var(--background) 92%, transparent);
+  --verre: color-mix(in oklab, var(--background) 92%, transparent);
   --ombre: var(--shadow-sm);
   --ombre-tuile: 0 1px 2px rgba(34, 65, 106, 0.12), 0 6px 14px rgba(34, 65, 106, 0.16);
   --police: var(--font-sans);
@@ -491,7 +491,7 @@ h1:focus {
     color 0.15s;
 }
 .bouton:hover {
-  background: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+  background: color-mix(in oklab, var(--secondary), var(--foreground) 5%);
 }
 .bouton svg {
   width: 16px;
@@ -506,7 +506,7 @@ h1:focus {
 .bouton-plein:hover,
 .bouton-acide:hover,
 .bouton[aria-pressed='true']:hover {
-  background: color-mix(in oklch, var(--primaire) 90%, var(--background));
+  background: color-mix(in oklab, var(--primaire) 90%, var(--background));
 }
 .bouton-icone {
   width: var(--control-h);

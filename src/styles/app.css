@@ -341,7 +341,7 @@ select.champ {
 .champ:focus-visible {
   outline: none;
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
 }
 .ligne-champs {
   display: grid;
@@ -433,7 +433,7 @@ select.champ {
   color: var(--alerte);
 }
 .bouton-danger:hover {
-  background: color-mix(in oklch, var(--destructive) 20%, var(--background));
+  background: color-mix(in oklab, var(--destructive) 20%, var(--background));
 }
 label.bouton {
   cursor: pointer;
