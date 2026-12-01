@@ -1,18 +1,15 @@
-/** Configuration du projet Firebase (formule Spark, ADR 0002), injectée au build ; absente = mode local seul. */
-export interface ConfigFirebase {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  appId: string;
-  messagingSenderId?: string;
-  storageBucket?: string;
-}
+import { lireConfigFirebase, type ConfigFirebase } from './lire-config';
 
+export type { ConfigFirebase };
+
+/**
+ * Configuration du projet Firebase (formule Spark, ADR 0002), injectée au build ; absente = mode local seul.
+ * Le build refuse une configuration renseignée mais invalide (`vite.config.ts`) : l’erreur ne peut donc
+ * arriver ici que par un build fait à la main, et l’app reste alors locale.
+ */
 function lireConfig(brut: string | undefined): ConfigFirebase | undefined {
-  if (!brut) return undefined;
   try {
-    const c = JSON.parse(brut) as Partial<ConfigFirebase>;
-    return c.apiKey && c.projectId && c.appId && c.authDomain ? (c as ConfigFirebase) : undefined;
+    return lireConfigFirebase(brut);
   } catch {
     return undefined;
   }
