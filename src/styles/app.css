@@ -962,11 +962,9 @@ dialog .icone-choix {
 .ligne-personne > .avatar {
   align-self: center;
 }
+/* Bouton contour du socle (bordure de 1 px, hauteur du champ voisin), transparent comme les champs. */
 .ligne-personne .bouton-icone {
-  width: 44px;
-  min-height: 44px;
   background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--bord-controle);
 }
 .formulaire > .lien-bouton,
 .personnes > .lien-bouton {
