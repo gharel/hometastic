@@ -101,12 +101,14 @@ function Choix<T extends string>({
   return (
     <fieldset class="choix">
       <legend class="legende">{legende}</legend>
-      {options.map(([v, libelle]) => (
-        <label key={v}>
-          <input type="radio" name={nom} value={v} checked={valeur === v} onChange={() => changer(v)} />
-          {libelle}
-        </label>
-      ))}
+      <div class="choix-options">
+        {options.map(([v, libelle]) => (
+          <label key={v}>
+            <input type="radio" name={nom} value={v} checked={valeur === v} onChange={() => changer(v)} />
+            {libelle}
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

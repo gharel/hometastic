@@ -348,30 +348,37 @@ select.champ {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+/* Choix exclusif en pilules : la légende au-dessus, les options dans leur propre boîte flexible
+   (le fieldset lui-même en flex se comporte différemment selon les moteurs). */
 .choix {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 .choix .legende {
-  width: 100%;
-  margin-bottom: 2px;
   padding: 0;
 }
+.choix-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+/* margin et color : « .feuille label » (libellé de champ, 14 px au-dessus) ne s’applique pas aux pilules ;
+   fond transparent comme les champs, pour ne pas creuser de trou sur la feuille en thème sombre. */
 .choix label {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: var(--control-h-sm);
+  margin: 0;
   padding: 4px 12px;
   border: 1px solid var(--bord-controle);
   border-radius: var(--radius-md);
-  background: var(--background);
+  background: transparent;
+  color: var(--texte);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
