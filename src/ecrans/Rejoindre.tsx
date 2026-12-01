@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { EnteteSimple } from '../app/EnteteSimple';
 import { choisirMembre, depot, foyer } from '../app/etat';
 import { Icone } from '../app/icones';
 import type { Membre } from '../domaine/types';
@@ -109,21 +110,24 @@ export function Rejoindre({ code }: { code: string }) {
   }
 
   return (
-    <main class="accueil" id="contenu">
-      <section class="vue" aria-labelledby="titre-rejoindre">
-        <h1 id="titre-rejoindre" tabIndex={-1}>
-          Rejoindre le foyer
-        </h1>
-        {contenu}
-        {erreur ? (
-          <p class="aide" role="alert">
-            {erreur}
+    <>
+      <EnteteSimple marque />
+      <main class="accueil" id="contenu">
+        <section class="vue" aria-labelledby="titre-rejoindre">
+          <h1 id="titre-rejoindre" tabIndex={-1}>
+            Rejoindre le foyer
+          </h1>
+          {contenu}
+          {erreur ? (
+            <p class="aide" role="alert">
+              {erreur}
+            </p>
+          ) : null}
+          <p class="aide">
+            <a href="#/aujourdhui">Retour à Hometastic</a>
           </p>
-        ) : null}
-        <p class="aide">
-          <a href="#/aujourdhui">Retour à Hometastic</a>
-        </p>
-      </section>
-    </main>
+        </section>
+      </main>
+    </>
   );
 }

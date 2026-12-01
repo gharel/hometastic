@@ -487,11 +487,32 @@ label.bouton {
   user-select: all;
 }
 
-/* Premier lancement */
+/* Premier lancement et lien d’invitation : en-tête simple (thème, « gh. »), puis une colonne étroite. */
+.barre.barre-simple {
+  margin: 0;
+}
+.barre-simple #bouton-theme {
+  margin-left: auto;
+}
+/* Sans pastille de synchronisation, le nom tient à côté du logo même à 360 px. */
+.barre.barre-simple .marque-nom {
+  display: inline;
+}
+@media (min-width: 900px) {
+  .barre.barre-simple {
+    margin: 0;
+  }
+  .barre.barre-simple .marque {
+    display: inline-flex;
+  }
+}
 .accueil {
   max-width: 520px;
   margin: 0 auto;
-  padding: calc(28px + env(safe-area-inset-top)) 16px 48px;
+  padding: 12px 16px 48px;
+}
+.accueil .vue h1 + .vide {
+  margin-top: 16px;
 }
 .accueil .logo-grand {
   width: 72px;

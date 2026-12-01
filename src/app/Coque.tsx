@@ -13,6 +13,7 @@ import { Projet } from '../ecrans/Projet';
 import { Rejoindre } from '../ecrans/Rejoindre';
 import { etatSynchro, type EtatSynchro } from '../donnees/synchro/synchro';
 import { BoutonTheme } from './BoutonTheme';
+import { EnteteSimple } from './EnteteSimple';
 import { LienPerso } from './LienPerso';
 import { annoncer, annonce, depot, foyer, membres, ouvrir, pret, route } from './etat';
 import { Icone, type NomIcone } from './icones';
@@ -100,38 +101,41 @@ function Annonce() {
 
 function Accueil() {
   return (
-    <main class="accueil" id="contenu">
-      <Logo classe="logo-grand" />
-      <h1>Bienvenue dans Hometastic</h1>
-      <p class="chapeau">
-        Les courses en un tap, les choses à faire sans rien oublier, et tout le foyer suivi au même endroit :
-        maison, voitures, enfants, voyages.
-      </p>
-      <CarteInstallation lieu="accueil" />
-      <FormAccueil />
-      <details class="repli">
-        <summary>Restaurer une sauvegarde</summary>
-        <label class="bouton">
-          <Icone nom="televerser" />
-          Choisir le fichier
-          <input
-            type="file"
-            accept="application/json,.json"
-            class="vh"
-            onChange={async (e) => {
-              const fichier = e.currentTarget.files?.[0];
-              if (!fichier) return;
-              try {
-                await depot().importer(JSON.parse(await fichier.text()));
-              } catch (err) {
-                annoncer(err instanceof Error ? err.message : 'Fichier illisible');
-              }
-            }}
-          />
-        </label>
-      </details>
-      <Annonce />
-    </main>
+    <>
+      <EnteteSimple />
+      <main class="accueil" id="contenu">
+        <Logo classe="logo-grand" />
+        <h1>Bienvenue dans Hometastic</h1>
+        <p class="chapeau">
+          Les courses en un tap, les choses à faire sans rien oublier, et tout le foyer suivi au même endroit
+          : maison, voitures, enfants, voyages.
+        </p>
+        <CarteInstallation lieu="accueil" />
+        <FormAccueil />
+        <details class="repli">
+          <summary>Restaurer une sauvegarde</summary>
+          <label class="bouton">
+            <Icone nom="televerser" />
+            Choisir le fichier
+            <input
+              type="file"
+              accept="application/json,.json"
+              class="vh"
+              onChange={async (e) => {
+                const fichier = e.currentTarget.files?.[0];
+                if (!fichier) return;
+                try {
+                  await depot().importer(JSON.parse(await fichier.text()));
+                } catch (err) {
+                  annoncer(err instanceof Error ? err.message : 'Fichier illisible');
+                }
+              }}
+            />
+          </label>
+        </details>
+        <Annonce />
+      </main>
+    </>
   );
 }
 
