@@ -31,8 +31,9 @@ export default defineConfig(({ command, isPreview }) => ({
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#f6f3ee',
-        theme_color: '#f6f3ee',
+        // Fond neutre du socle commun (meta theme-color claire) : écran de démarrage d’Android.
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],

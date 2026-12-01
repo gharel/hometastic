@@ -79,3 +79,20 @@ test.describe('déjà installée', () => {
     await expect(page.getByText('Hometastic est installée sur ce téléphone.')).toBeVisible();
   });
 });
+
+test('manifeste : nom, icônes et fond neutre du socle (écran de démarrage d’Android)', async ({
+  request,
+}) => {
+  const reponse = await request.get('manifest.webmanifest');
+  expect(reponse.ok()).toBe(true);
+  const manifeste = (await reponse.json()) as {
+    name: string;
+    background_color: string;
+    theme_color: string;
+    icons: unknown[];
+  };
+  expect(manifeste.name).toBe('Hometastic');
+  expect(manifeste.background_color).toBe('#ffffff');
+  expect(manifeste.theme_color).toBe('#ffffff');
+  expect(manifeste.icons.length).toBeGreaterThan(0);
+});
