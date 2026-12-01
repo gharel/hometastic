@@ -112,11 +112,10 @@ function Accueil() {
         </p>
         <CarteInstallation lieu="accueil" />
         <FormAccueil />
-        <details class="repli">
-          <summary>Restaurer une sauvegarde</summary>
+        <div class="restaurer">
           <label class="bouton">
             <Icone nom="televerser" />
-            Choisir le fichier
+            Restaurer une sauvegarde
             <input
               type="file"
               accept="application/json,.json"
@@ -132,7 +131,8 @@ function Accueil() {
               }}
             />
           </label>
-        </details>
+          <p class="aide">Reprend un foyer exporté depuis Nous (fichier .json).</p>
+        </div>
         <Annonce />
       </main>
     </>

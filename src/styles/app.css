@@ -525,12 +525,25 @@ label.bouton {
   letter-spacing: -0.025em;
   line-height: 1.1;
 }
+/* Le formulaire est une carte, comme « Installer » juste au-dessus. */
 .accueil .formulaire {
   margin-top: 22px;
   padding: 16px;
-  border-radius: var(--radius-md);
+  border: 1px solid var(--trait);
+  border-radius: var(--radius-xl);
   background: var(--surface);
   box-shadow: var(--ombre);
+}
+.restaurer {
+  margin-top: 16px;
+}
+.restaurer .aide {
+  margin: 6px 0 0;
+}
+/* Bouton d’envoi de fichier : le champ est masqué, le contour du focus clavier va au bouton. */
+label.bouton:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 @media (max-width: 359px) {
