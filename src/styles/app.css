@@ -54,6 +54,7 @@
   color: var(--primaire);
   font-size: 14px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 .lien-bouton svg {
