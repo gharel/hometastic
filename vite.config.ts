@@ -2,7 +2,7 @@ import { cpSync } from 'node:fs';
 import preact from '@preact/preset-vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { ErreurConfigFirebase, lireConfigFirebase } from './src/donnees/synchro/lire-config';
+import { ErreurConfigFirebase, lireConfigFirebase } from './src/donnees/synchro/lire-config.ts';
 
 /**
  * La configuration Firebase (variable du dépôt FIREBASE_CONFIG, passée en VITE_FIREBASE_CONFIG) est
