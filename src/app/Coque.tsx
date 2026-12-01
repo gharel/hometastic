@@ -13,6 +13,7 @@ import { Projet } from '../ecrans/Projet';
 import { Rejoindre } from '../ecrans/Rejoindre';
 import { etatSynchro, type EtatSynchro } from '../donnees/synchro/synchro';
 import { BoutonTheme } from './BoutonTheme';
+import { LienPerso } from './LienPerso';
 import { annoncer, annonce, depot, foyer, membres, ouvrir, pret, route } from './etat';
 import { Icone, type NomIcone } from './icones';
 import { Logo } from './Logo';
@@ -214,6 +215,7 @@ export function Coque() {
             <span class="vh"> : {pastille.detail}</span>
           </a>
           <BoutonTheme />
+          <LienPerso />
         </header>
         <main id="contenu" tabIndex={-1}>
           <Ecran r={r} />
