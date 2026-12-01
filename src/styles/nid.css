@@ -197,9 +197,10 @@ h1:focus {
   color: var(--primaire);
 }
 /* La colonne prend toute la largeur (en-tête jusqu’au bord) ; l’écran se centre au-delà de 1200 px. */
+/* En bas, la place du bouton Ajouter flottant (et de la barre d’onglets sur téléphone) : rien ne reste dessous. */
 .colonne {
   min-width: 0;
-  padding: 0 16px calc(130px + env(safe-area-inset-bottom));
+  padding: 0 16px calc(150px + env(safe-area-inset-bottom));
 }
 .vue {
   max-width: 1200px;
@@ -389,7 +390,7 @@ h1:focus {
     display: none;
   }
   .colonne {
-    padding: 0 40px 80px;
+    padding: 0 40px 120px;
   }
   .barre {
     min-height: 56px;
