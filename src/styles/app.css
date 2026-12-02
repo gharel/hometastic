@@ -888,6 +888,21 @@ dialog .icone-choix {
   font-size: 14px;
   color: var(--texte-doux);
 }
+/* Consigne précédée d’une petite icône « info », alignée sur la première ligne. */
+.aide-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.installation .aide-info {
+  margin: 10px 0 0;
+}
+.aide-info > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
 .installation .actions {
   margin-top: 12px;
 }

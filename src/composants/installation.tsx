@@ -61,9 +61,12 @@ export function CarteInstallation({ lieu }: { lieu: Lieu }) {
       </div>
       <p class="sous">Elle s’ouvre alors comme une app : en plein écran, même hors ligne.</p>
       {lieu === 'accueil' && mode === 'ios' && (
-        <p class="aide">
-          Sur iPhone, installez-la avant de commencer : ce que vous saisissez dans le navigateur ne suit pas
-          dans l’app.
+        <p class="aide aide-info">
+          <Icone nom="info" />
+          <span>
+            Sur iPhone, installez-la avant de commencer : ce que vous saisissez dans le navigateur ne suit pas
+            dans l’app.
+          </span>
         </p>
       )}
       <div class="actions">
