@@ -117,9 +117,8 @@ function Annonce() {
 function Accueil() {
   return (
     <>
-      <EnteteSimple />
+      <EnteteSimple marque />
       <main class="accueil" id="contenu">
-        <Logo classe="logo-grand" />
         <h1>Bienvenue dans Hometastic</h1>
         <p class="chapeau">
           Les courses en un tap, les choses à faire sans rien oublier, et tout le foyer suivi au même endroit

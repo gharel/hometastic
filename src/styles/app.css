@@ -531,10 +531,6 @@ label.bouton {
 .accueil .vue h1 + .vide {
   margin-top: 16px;
 }
-.accueil .logo-grand {
-  width: 72px;
-  height: 72px;
-}
 .accueil h1 {
   margin: 16px 0 0;
   font-size: 32px;
