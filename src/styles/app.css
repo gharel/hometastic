@@ -882,8 +882,9 @@ dialog .icone-choix {
   font-weight: 600;
   line-height: 1.25;
 }
+/* L’icône accompagne le titre seul ; le texte passe dessous, sur toute la largeur. */
 .installation .sous {
-  margin: 2px 0 0;
+  margin: 10px 0 0;
   font-size: 14px;
   color: var(--texte-doux);
 }

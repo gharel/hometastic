@@ -57,11 +57,9 @@ export function CarteInstallation({ lieu }: { lieu: Lieu }) {
     <section class="carte installation" aria-labelledby={`${id}-t`}>
       <div class="installation-tete">
         <Logo />
-        <div>
-          <h2 id={`${id}-t`}>Installer Hometastic sur l’écran d’accueil</h2>
-          <p class="sous">Elle s’ouvre alors comme une app : en plein écran, même hors ligne.</p>
-        </div>
+        <h2 id={`${id}-t`}>Installer Hometastic sur l’écran d’accueil</h2>
       </div>
+      <p class="sous">Elle s’ouvre alors comme une app : en plein écran, même hors ligne.</p>
       {lieu === 'accueil' && mode === 'ios' && (
         <p class="aide">
           Sur iPhone, installez-la avant de commencer : ce que vous saisissez dans le navigateur ne suit pas
