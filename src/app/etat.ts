@@ -51,7 +51,8 @@ export type Feuille =
   | { type: 'liste'; liste?: Liste | undefined; defauts?: Partial<Liste> | undefined }
   | { type: 'article'; article: Article }
   | { type: 'sortie'; listeId: string; sortie?: Article | undefined }
-  | { type: 'foyer' };
+  | { type: 'foyer' }
+  | { type: 'tri'; liste?: Liste | undefined };
 
 export const feuille = signal<Feuille | undefined>(undefined);
 export const ouvrir = (f: Feuille) => (feuille.value = f);
@@ -93,6 +94,8 @@ export const moi = computed(
 /** Les autres membres du foyer (un seul en couple, plusieurs en famille ou en colocation). */
 export const autres = computed(() => membres.value.filter((m) => m.id !== moi.value?.id));
 export const devise = computed(() => foyer.value?.devise ?? 'XPF');
+/** Tri des tâches partagé par le foyer (spec 010). */
+export const triTaches = computed(() => foyer.value?.triTaches ?? 'echeance');
 
 export const kmParFiche = computed<Record<string, number>>(() =>
   Object.fromEntries(fiches.value.flatMap((f) => (f.km ? [[f.id, f.km.valeur]] : []))),

@@ -10,21 +10,25 @@ import {
   quitterCourses,
   restaurerArticle,
   terminerCourses,
+  deplacerArticle,
   toutDecocher,
 } from '../app/actions';
 import { articles, aujourdhui, fiches, listes, membres, moi, ouvrir, projets } from '../app/etat';
 import { Icone, IconeArticle, Illustration } from '../app/icones';
 import { iconeListe } from '../app/libelles';
-import { Astuce, BlocTete, BoutonModifier, Menu, Vide, type ElementMenu } from '../composants/communs';
-import { RAYONS, analyserArticle, chercherProduits, rayonDe } from '../domaine/catalogue';
 import {
-  ajoutRecentDAutrui,
-  bilanRecent,
-  coursesEnCours,
-  decrireBilan,
-  nomRayon,
-  trierParRayon,
-} from '../domaine/courses';
+  Astuce,
+  BlocTete,
+  BoutonModifier,
+  CommandesReorg,
+  Menu,
+  Vide,
+  useReorganisation,
+  type ElementMenu,
+} from '../composants/communs';
+import { trierArticles, type TriArticles } from '../domaine/tri';
+import { RAYONS, analyserArticle, chercherProduits, rayonDe } from '../domaine/catalogue';
+import { ajoutRecentDAutrui, bilanRecent, coursesEnCours, decrireBilan, nomRayon } from '../domaine/courses';
 import { formatCourt, relatif } from '../domaine/dates';
 import { CATEGORIES_SORTIE, rangerSorties } from '../domaine/sorties';
 import type { Article, Liste } from '../domaine/types';
@@ -369,18 +373,82 @@ export function BandeauCourses({ liste }: { liste: Liste }) {
   );
 }
 
+/** Tri d’une liste : celui enregistré, sinon par rayon (courses) ou par date d’ajout (à cocher). */
+export const triDe = (liste: Liste): TriArticles =>
+  liste.tri ?? (liste.type === 'courses' ? 'rayon' : 'ajout');
+
+/** Réorganiser à la main (ordre libre) : poignée et flèches sur chaque élément. */
+function Reorganisation({ elements, tuiles }: { elements: Article[]; tuiles: boolean }) {
+  const { ordre, enCours, poignee } = useReorganisation(
+    elements.map((a) => a.id),
+    (id, vers) => void deplacerArticle(elements, id, vers),
+  );
+  const parId = new Map(elements.map((a) => [a.id, a]));
+  return (
+    <ul class={tuiles ? 'tuiles reorganiser' : 'taches reorganiser'}>
+      {ordre.map((id, i) => {
+        const a = parId.get(id);
+        if (!a) return null;
+        return (
+          <li key={id} data-reorg={id} class={`${tuiles ? '' : 'tache '}${enCours === id ? 'deplace' : ''}`}>
+            {tuiles ? (
+              <span class="tuile sur-liste">
+                <IconeArticle article={a} />
+                <span class="tuile-nom">{a.nom}</span>
+                {a.precision && <span class="tuile-precision">{a.precision}</span>}
+              </span>
+            ) : (
+              <span class="tache-corps">
+                <span class="tache-titre">{a.nom}</span>
+                {a.precision && <span class="tache-meta">{a.precision}</span>}
+              </span>
+            )}
+            <CommandesReorg
+              nom={a.nom}
+              index={i}
+              total={ordre.length}
+              vertical={!tuiles}
+              poignee={poignee(id)}
+              deplacer={(vers) => void deplacerArticle(elements, id, vers)}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function BoutonTerminer({ faire }: { faire: () => void }) {
+  return (
+    <button type="button" class="lien-bouton" onClick={faire}>
+      <Icone nom="valider" />
+      Terminer
+    </button>
+  );
+}
+
+const AIDE_REORG =
+  'Faites glisser un élément par sa poignée, ou utilisez les flèches. L’ordre est partagé avec le foyer.';
+
 function VueCourses({
   liste,
   contenu,
   edition,
   setEdition,
+  reorg,
+  setReorg,
 }: {
   liste: Liste;
   contenu: Article[];
   edition: boolean;
   setEdition: (v: boolean) => void;
+  reorg: boolean;
+  setReorg: (v: boolean) => void;
 }) {
-  const aAcheter = trierParRayon(contenu.filter((a) => !a.coche));
+  const aAcheter = trierArticles(
+    contenu.filter((a) => !a.coche),
+    triDe(liste),
+  );
   const recents = contenu
     .filter((a) => a.coche)
     .sort((a, b) => (b.coche?.le ?? '').localeCompare(a.coche?.le ?? ''))
@@ -391,11 +459,10 @@ function VueCourses({
       <SaisieArticle liste={liste} />
       <section class="bloc" aria-labelledby="t-acheter">
         <BlocTete titre="À acheter" id="t-acheter">
-          {edition ? (
-            <button type="button" class="lien-bouton" onClick={() => setEdition(false)}>
-              <Icone nom="valider" />
-              Terminer
-            </button>
+          {reorg ? (
+            <BoutonTerminer faire={() => setReorg(false)} />
+          ) : edition ? (
+            <BoutonTerminer faire={() => setEdition(false)} />
           ) : (
             aAcheter.length > 0 && (
               <button type="button" class="bouton bouton-petit" onClick={() => void commencerCourses(liste)}>
@@ -405,7 +472,9 @@ function VueCourses({
             )
           )}
         </BlocTete>
-        {edition ? (
+        {reorg ? (
+          <p class="aide astuce">{AIDE_REORG}</p>
+        ) : edition ? (
           <p class="aide astuce">
             Touchez un article pour changer son nom, sa quantité, son icône ou son rayon, ou pour le
             supprimer.
@@ -420,6 +489,8 @@ function VueCourses({
         )}
         {aAcheter.length === 0 ? (
           <Vide>Rien à acheter. Ajoutez un article ou touchez un récent.</Vide>
+        ) : reorg ? (
+          <Reorganisation elements={aAcheter} tuiles />
         ) : (
           <ul class={`tuiles${edition ? ' edition' : ''}`}>
             {aAcheter.map((a) => (
@@ -428,7 +499,7 @@ function VueCourses({
           </ul>
         )}
       </section>
-      {recents.length > 0 && (
+      {recents.length > 0 && !reorg && (
         <section class="bloc" aria-labelledby="t-recents">
           <BlocTete titre="Récents" id="t-recents">
             <span class="mono">Touchez pour remettre</span>
@@ -444,24 +515,50 @@ function VueCourses({
   );
 }
 
-function VueChecklist({ liste, contenu }: { liste: Liste; contenu: Article[] }) {
-  const tries = [...contenu].sort(
-    (a, b) => Number(!!a.coche) - Number(!!b.coche) || a.ajouteLe.localeCompare(b.ajouteLe),
+function VueChecklist({
+  liste,
+  contenu,
+  reorg,
+  setReorg,
+}: {
+  liste: Liste;
+  contenu: Article[];
+  reorg: boolean;
+  setReorg: (v: boolean) => void;
+}) {
+  // Les éléments cochés restent en bas ; chaque moitié suit le tri de la liste.
+  const aFaire = trierArticles(
+    contenu.filter((a) => !a.coche),
+    triDe(liste),
   );
+  const tries = [
+    ...aFaire,
+    ...trierArticles(
+      contenu.filter((a) => a.coche),
+      triDe(liste),
+    ),
+  ];
   const faits = contenu.filter((a) => a.coche).length;
   return (
     <>
       <SaisieArticle liste={liste} />
       <section class="bloc" aria-labelledby="t-elements">
         <BlocTete titre={`${faits} sur ${contenu.length}`} id="t-elements">
-          {faits > 0 && (
-            <button type="button" class="lien-bouton" onClick={() => void toutDecocher(liste.id)}>
-              Tout décocher
-            </button>
+          {reorg ? (
+            <BoutonTerminer faire={() => setReorg(false)} />
+          ) : (
+            faits > 0 && (
+              <button type="button" class="lien-bouton" onClick={() => void toutDecocher(liste.id)}>
+                Tout décocher
+              </button>
+            )
           )}
         </BlocTete>
+        {reorg && <p class="aide astuce">{AIDE_REORG}</p>}
         {tries.length === 0 ? (
           <Vide>Liste vide. Ajoutez les éléments à préparer.</Vide>
+        ) : reorg ? (
+          <Reorganisation elements={aFaire} tuiles={false} />
         ) : (
           <ul class="taches">
             {tries.map((a) => (
@@ -592,7 +689,11 @@ export function Courses({ id }: { id?: string | undefined }) {
       ? projets.value.find((p) => p.id === liste.projetId)
       : undefined;
   const [edition, setEdition] = useState(false);
-  useEffect(() => setEdition(false), [liste?.id]);
+  const [reorg, setReorg] = useState(false);
+  useEffect(() => {
+    setEdition(false);
+    setReorg(false);
+  }, [liste?.id]);
   // Mode magasin : ouvert par « Faire les courses » sur ce téléphone, gardé tant que les courses durent.
   const magasin =
     liste?.type === 'courses' &&
@@ -606,9 +707,28 @@ export function Courses({ id }: { id?: string | undefined }) {
       icone: 'reglages',
       faire: () => ouvrir({ type: 'liste', liste }),
     });
+    if (liste.type !== 'sorties') {
+      actions.push({ libelle: 'Trier', icone: 'repeter', faire: () => ouvrir({ type: 'tri', liste }) });
+      if (triDe(liste) === 'libre')
+        actions.push({
+          libelle: 'Réorganiser',
+          icone: 'grille',
+          faire: () => {
+            setEdition(false);
+            setReorg(true);
+          },
+        });
+    }
     if (liste.type === 'courses')
       actions.push(
-        { libelle: 'Modifier les articles', icone: 'crayon', faire: () => setEdition(true) },
+        {
+          libelle: 'Modifier les articles',
+          icone: 'crayon',
+          faire: () => {
+            setReorg(false);
+            setEdition(true);
+          },
+        },
         { libelle: 'Toutes les icônes du catalogue', icone: 'grille', href: `#/catalogue/${liste.id}` },
       );
   }
@@ -657,11 +777,13 @@ export function Courses({ id }: { id?: string | undefined }) {
               contenu={contenu}
               edition={edition}
               setEdition={setEdition}
+              reorg={reorg}
+              setReorg={setReorg}
             />
           ) : liste.type === 'sorties' ? (
             <VueSorties key={liste.id} liste={liste} contenu={contenu} />
           ) : (
-            <VueChecklist key={liste.id} liste={liste} contenu={contenu} />
+            <VueChecklist key={liste.id} liste={liste} contenu={contenu} reorg={reorg} setReorg={setReorg} />
           )}
         </>
       ) : (

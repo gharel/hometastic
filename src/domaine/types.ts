@@ -19,6 +19,8 @@ export interface Foyer {
   membres: Membre[];
   devise: 'XPF' | 'EUR';
   creeLe: string;
+  /** Tri des tâches (À faire, fiches, projets), partagé par le foyer (spec 010). */
+  triTaches?: 'echeance' | 'alpha' | 'ajout' | 'libre' | undefined;
   /** Illustration et rayon retenus par nom d’article (nom normalisé), réappliqués à chaque ajout. */
   appris?: Record<string, { icone?: string | undefined; rayon?: string | undefined }> | undefined;
 }
@@ -40,6 +42,8 @@ export interface Liste extends Rattachement {
   icone?: string | undefined;
   ordre: number;
   creeLe: string;
+  /** Tri des articles, partagé (spec 010) ; par défaut rayon (courses) ou date d’ajout (à cocher). */
+  tri?: 'rayon' | 'alpha' | 'ajout' | 'libre' | undefined;
   /** Courses en cours (mode magasin) : visible des autres téléphones du foyer (spec 008). */
   enCourses?: { par?: IdMembre | undefined; depuis: string } | undefined;
   /** Bilan des dernières courses terminées. */
@@ -69,6 +73,8 @@ export interface Article {
   ajouteLe: string;
   /** Courses : acheté ; À voir : vu ; à cocher : fait. */
   coche?: { par?: IdMembre | undefined; le: string } | undefined;
+  /** Position dans l’ordre libre (spec 010) ; absente : la date d’ajout en millisecondes. */
+  ordre?: number | undefined;
   /** Mode magasin : « Pas trouvé » (date et heure), effacé à l’achat ou aux courses suivantes. */
   introuvable?: string | undefined;
   // Liste « À voir » (films, spectacles, soirées) :
@@ -124,6 +130,8 @@ export interface Tache extends Rattachement {
   montant?: number | undefined;
   /** Durée en minutes ; à défaut, estimée d’après le titre (`durees.ts`). */
   duree?: number | undefined;
+  /** Position dans l’ordre libre (spec 010) ; absente : la date de création en millisecondes. */
+  ordre?: number | undefined;
   /** Étapes (sous-tâches) ; chiffrées avec le titre pour une tâche de santé. */
   sousTaches?: Etape[] | undefined;
   creeePar?: IdMembre | undefined;

@@ -24,6 +24,8 @@ import {
   supprimerListe,
   supprimerProjet,
   supprimerTache,
+  changerTriListe,
+  changerTriTaches,
 } from '../app/actions';
 import {
   aujourdhui,
@@ -39,6 +41,7 @@ import {
   ouvrir,
   projets,
   taches,
+  triTaches,
   type Feuille as TypeFeuille,
 } from '../app/etat';
 import { Icone, IconeArticle, Illustration } from '../app/icones';
@@ -51,6 +54,7 @@ import { formatMontant, lireMontant } from '../domaine/montants';
 import { CATEGORIES_SORTIE, dateAchatBillets } from '../domaine/sorties';
 import { LIBELLES_REPORT, dateDeReport, formatJour, type Report } from '../domaine/dates';
 import { analyserTache, saisieComprise } from '../domaine/saisie-tache';
+import { LIBELLES_TRI_ARTICLES, LIBELLES_TRI_TACHES, type TriArticles, type TriTaches } from '../domaine/tri';
 import { RAYONS, iconeDe, normaliser, produit, rayonDe, trouverProduit } from '../domaine/catalogue';
 import { ChoixIcones } from './icones-choix';
 import type {
@@ -1714,6 +1718,50 @@ function MenuAjout() {
   );
 }
 
+/** Trier une liste (enregistré dans la liste) ou les tâches (dans le foyer) : partagé (spec 010). */
+function FormTri({ liste }: { liste?: Liste | undefined }) {
+  const triListe = liste ? (liste.tri ?? (liste.type === 'courses' ? 'rayon' : 'ajout')) : undefined;
+  const [articles, setArticles] = useState<TriArticles>(triListe ?? 'rayon');
+  const [taches, setTaches] = useState<TriTaches>(triTaches.value);
+  const optionsArticles = (Object.keys(LIBELLES_TRI_ARTICLES) as TriArticles[])
+    .filter((t) => liste?.type === 'courses' || t !== 'rayon')
+    .map((t) => [t, LIBELLES_TRI_ARTICLES[t]] as const);
+  const optionsTaches = (Object.keys(LIBELLES_TRI_TACHES) as TriTaches[]).map(
+    (t) => [t, LIBELLES_TRI_TACHES[t]] as const,
+  );
+  return (
+    <Feuille titre={liste ? `Trier « ${liste.nom} »` : 'Trier les tâches'}>
+      <form
+        class="formulaire"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void (liste ? changerTriListe(liste, articles) : changerTriTaches(taches));
+          fermer();
+        }}
+      >
+        {liste ? (
+          <Choix
+            nom="tri"
+            legende="Ordre"
+            valeur={articles}
+            options={optionsArticles}
+            changer={setArticles}
+          />
+        ) : (
+          <Choix nom="tri" legende="Ordre" valeur={taches} options={optionsTaches} changer={setTaches} />
+        )}
+        <p class="aide">
+          Partagé avec tout le foyer.
+          {liste
+            ? ' « Libre » : réorganisez ensuite avec « Réorganiser » dans le menu.'
+            : ' Vaut aussi pour les tâches des fiches et des projets.'}
+        </p>
+        <Boutons />
+      </form>
+    </Feuille>
+  );
+}
+
 /** La feuille ouverte, s’il y en a une. */
 export function Feuilles() {
   const f = feuille.value;
@@ -1743,6 +1791,8 @@ export function Feuilles() {
       return <FormDepense projetId={f.projetId} depense={f.depense} />;
     case 'foyer':
       return <FormFoyer />;
+    case 'tri':
+      return <FormTri liste={f.liste} />;
   }
 }
 

@@ -38,7 +38,13 @@ export async function ouvrirAjout(
 /** Menu « Actions de la liste » de l’écran Courses (spec 008). */
 export async function menuListe(
   page: Page,
-  action: 'Modifier la liste' | 'Modifier les articles' | 'Toutes les icônes du catalogue' | 'Nouvelle liste',
+  action:
+    | 'Modifier la liste'
+    | 'Modifier les articles'
+    | 'Toutes les icônes du catalogue'
+    | 'Nouvelle liste'
+    | 'Trier'
+    | 'Réorganiser',
 ) {
   await page.getByRole('button', { name: 'Actions de la liste' }).click();
   await page.locator('.menu-liste').getByText(action, { exact: true }).click();

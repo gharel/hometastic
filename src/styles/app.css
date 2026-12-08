@@ -1307,3 +1307,102 @@ dialog .icone-choix {
 .tuiles > li > .tuile {
   flex: 1 0 auto;
 }
+
+/* ---------- Astuce en encart, tri et réorganisation (spec 010) ---------- */
+.astuce-bulle {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: start;
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--primaire-doux);
+  color: var(--texte);
+  box-shadow: var(--shadow-sm);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.astuce-bulle > svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--primaire);
+}
+.astuce-bulle > p {
+  margin: 0;
+}
+.astuce-bulle > .bouton {
+  grid-column: 2;
+  justify-self: end;
+}
+/* Petite pointe vers ce que l’astuce explique (juste en dessous). */
+.astuce-bulle::after {
+  content: '';
+  position: absolute;
+  left: 22px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--primaire-doux);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+.reorg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.reorg-fleche,
+.reorg-poignee {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--texte);
+}
+.reorg-fleche:disabled {
+  opacity: 0.3;
+}
+.reorg-fleche svg,
+.reorg-poignee svg {
+  width: 20px;
+  height: 20px;
+}
+.reorg-vertical .reorg-fleche svg {
+  transform: rotate(90deg);
+}
+.reorg-poignee {
+  cursor: grab;
+  touch-action: none;
+  background: var(--surface-2);
+}
+.tuiles.reorganiser > li {
+  gap: 4px;
+}
+.tuiles.reorganiser .tuile {
+  cursor: default;
+}
+.tuiles.reorganiser .reorg {
+  justify-content: space-between;
+}
+.taches.reorganiser .tache {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  padding-left: 12px;
+}
+.taches.reorganiser .tache-corps {
+  cursor: default;
+}
+.reorganiser .deplace {
+  opacity: 0.6;
+  outline: 2px dashed var(--primaire);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}

@@ -1,10 +1,21 @@
-import { aujourdhui, devise, entrees, fiches, listes, articles, ouvrir, taches } from '../app/etat';
+import {
+  aujourdhui,
+  devise,
+  entrees,
+  fiches,
+  listes,
+  articles,
+  ouvrir,
+  taches,
+  triTaches,
+} from '../app/etat';
 import { Icone, Illustration } from '../app/icones';
 import { CHAMPS_FICHE, TYPES_FICHE, iconeFiche, iconeListe } from '../app/libelles';
 import { BlocTete, ListeTaches, Retour, Vide } from '../composants/communs';
 import { ecartJours, formatCourt } from '../domaine/dates';
 import { formatMontant } from '../domaine/montants';
 import { regrouper, ORDRE_GROUPES } from '../domaine/taches';
+import { trierTaches } from '../domaine/tri';
 import type { Fiche as TypeFiche, Liste } from '../domaine/types';
 
 const milliers = (n: number) => n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ');
@@ -88,7 +99,13 @@ export function Fiche({ id }: { id: string }) {
   const auj = aujourdhui.value;
   const liees = taches.value.filter((t) => t.ficheId === fiche.id);
   const groupes = regrouper(liees, auj, fiche.km ? { [fiche.id]: fiche.km.valeur } : {});
-  const aFaire = ORDRE_GROUPES.flatMap((g) => groupes[g]);
+  const aFaire =
+    triTaches.value === 'echeance'
+      ? ORDRE_GROUPES.flatMap((g) => groupes[g])
+      : trierTaches(
+          liees.filter((t) => !t.faite),
+          triTaches.value,
+        );
   const historique = entrees.value
     .filter((e) => e.ficheId === fiche.id)
     .sort((a, b) => b.date.localeCompare(a.date));

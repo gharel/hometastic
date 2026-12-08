@@ -1,7 +1,8 @@
-import { aujourdhui, depenses, devise, listes, ouvrir, projets, taches } from '../app/etat';
+import { aujourdhui, depenses, devise, listes, ouvrir, projets, taches, triTaches } from '../app/etat';
 import { Icone, Illustration } from '../app/icones';
 import { TYPES_PROJET } from '../app/libelles';
 import { BlocTete, ListeTaches, Retour, Vide } from '../composants/communs';
+import { trierTaches } from '../domaine/tri';
 import { formatCourt } from '../domaine/dates';
 import { formatMontant } from '../domaine/montants';
 import { avancement, compteARebours, totalDepenses } from '../domaine/projets';
@@ -20,14 +21,24 @@ export function Projet({ id }: { id: string }) {
       </section>
     );
   const auj = aujourdhui.value;
-  const liees = taches.value
-    .filter((t) => t.projetId === projet.id)
-    .sort(
-      (a, b) =>
-        Number(!!a.faite) - Number(!!b.faite) ||
-        (a.echeance ?? '9999').localeCompare(b.echeance ?? '9999') ||
-        a.titre.localeCompare(b.titre, 'fr'),
-    );
+  const toutes = taches.value.filter((t) => t.projetId === projet.id);
+  const parEcheance = [...toutes].sort(
+    (a, b) =>
+      Number(!!a.faite) - Number(!!b.faite) ||
+      (a.echeance ?? '9999').localeCompare(b.echeance ?? '9999') ||
+      a.titre.localeCompare(b.titre, 'fr'),
+  );
+  // Tri partagé des tâches (spec 010) ; les tâches faites restent en bas.
+  const liees =
+    triTaches.value === 'echeance'
+      ? parEcheance
+      : [
+          ...trierTaches(
+            toutes.filter((t) => !t.faite),
+            triTaches.value,
+          ),
+          ...parEcheance.filter((t) => t.faite),
+        ];
   const { faites, total } = avancement(projet.id, taches.value);
   const depensesProjet = depenses.value
     .filter((d) => d.projetId === projet.id)

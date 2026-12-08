@@ -1,6 +1,15 @@
 import { analyserArticle, normaliser, produit, trouverProduit } from '../domaine/catalogue';
 import { nouvelId } from '../domaine/id';
 import { membresDepuisPrenoms } from '../domaine/membres';
+import {
+  LIBELLES_TRI_ARTICLES,
+  LIBELLES_TRI_TACHES,
+  deplacer,
+  positionArticle,
+  positionTache,
+  type TriArticles,
+  type TriTaches,
+} from '../domaine/tri';
 import { bilanCourses, coursesEnCours, decrireBilan } from '../domaine/courses';
 import { LIBELLES_REPORT, dateDeReport, type Report } from '../domaine/dates';
 import { VALISE_DE_BASE, modelePour, nomValise, preparatifsVoyage, tachesDuModele } from '../domaine/modeles';
@@ -470,4 +479,44 @@ export async function enregistrerDepense(depense: Depense) {
 export async function supprimerDepense(depense: Depense) {
   await depot().supprimer('depenses', depense.id);
   annoncer('Dépense supprimée');
+}
+
+// ---------- Tri et ordre libre (spec 010) ----------
+/** Tri d’une liste, enregistré dans la liste : partagé avec les autres téléphones. */
+export async function changerTriListe(liste: Liste, tri: TriArticles) {
+  await depot().mettre('listes', { ...liste, tri });
+  annoncer(`Tri : ${LIBELLES_TRI_ARTICLES[tri].toLowerCase()}`);
+}
+
+/** Tri des tâches, enregistré dans le foyer : partagé, pour À faire, les fiches et les projets. */
+export async function changerTriTaches(tri: TriTaches) {
+  const f = foyer.value;
+  if (!f) return;
+  await depot().ecrireFoyer({ ...f, triTaches: tri });
+  annoncer(`Tri des tâches : ${LIBELLES_TRI_TACHES[tri].toLowerCase()}`);
+}
+
+/** Déplace un article dans l’ordre libre : une écriture, ou toute la liste si elle est renumérotée. */
+export async function deplacerArticle(dansLOrdre: readonly Article[], id: string, vers: number) {
+  const d = deplacer(
+    dansLOrdre.map((a) => ({ id: a.id, position: positionArticle(a) })),
+    id,
+    vers,
+  );
+  for (const p of d.positions) {
+    const a = dansLOrdre.find((x) => x.id === p.id);
+    if (a) await depot().mettre('articles', { ...a, ordre: p.ordre });
+  }
+}
+
+export async function deplacerTache(dansLOrdre: readonly Tache[], id: string, vers: number) {
+  const d = deplacer(
+    dansLOrdre.map((t) => ({ id: t.id, position: positionTache(t) })),
+    id,
+    vers,
+  );
+  for (const p of d.positions) {
+    const t = dansLOrdre.find((x) => x.id === p.id);
+    if (t) await depot().mettre('taches', { ...t, ordre: p.ordre });
+  }
 }

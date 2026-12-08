@@ -315,11 +315,12 @@ const astucesVues = signal<string[]>(typeof localStorage === 'undefined' ? [] : 
 export function Astuce({ cle, children }: { cle: string; children: ComponentChildren }) {
   if (astucesVues.value.includes(cle)) return null;
   return (
-    <p class="aide astuce">
-      <span>{children}</span>
+    <div class="astuce-bulle" role="note">
+      <Icone nom="info" />
+      <p>{children}</p>
       <button
         type="button"
-        class="lien-bouton"
+        class="bouton bouton-petit"
         onClick={() => {
           astucesVues.value = [...astucesVues.value, cle];
           try {
@@ -331,7 +332,7 @@ export function Astuce({ cle, children }: { cle: string; children: ComponentChil
       >
         Compris
       </button>
-    </p>
+    </div>
   );
 }
 
@@ -402,5 +403,100 @@ export function Menu({ libelle, elements }: { libelle: string; elements: readonl
         ))}
       </ul>
     </div>
+  );
+}
+
+// ---------- Réorganiser à la main (ordre libre, spec 010) ----------
+/**
+ * Glisser-déposer par une poignée (doigt ou souris) dans une grille ou une liste : les éléments
+ * portent `data-reorg="<id>"`. Pendant le geste, l’ordre affiché suit le doigt ; au relâcher,
+ * `surDeplacer(id, vers)` reçoit l’index visé dans la liste sans l’élément déplacé.
+ */
+export function useReorganisation(ids: readonly string[], surDeplacer: (id: string, vers: number) => void) {
+  const [geste, setGeste] = useState<{ id: string; vers: number } | undefined>();
+  const courant = useRef(geste);
+  courant.current = geste;
+  const ordre = geste
+    ? (() => {
+        const reste = ids.filter((i) => i !== geste.id);
+        reste.splice(geste.vers, 0, geste.id);
+        return reste;
+      })()
+    : [...ids];
+  const viser = (x: number, y: number) => {
+    const g = courant.current;
+    if (!g) return;
+    const sous = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-reorg]');
+    const cible = sous?.dataset.reorg;
+    if (!cible || cible === g.id) return;
+    const reste = ids.filter((i) => i !== g.id);
+    const ici = reste.indexOf(cible);
+    if (ici < 0) return;
+    // Au-delà de sa propre place, l’élément passe après la cible ; en deçà, avant.
+    const avant = ordre.indexOf(g.id) > ordre.indexOf(cible);
+    setGeste({ id: g.id, vers: avant ? ici : ici + 1 });
+  };
+  const poignee = (id: string) => ({
+    onPointerDown: (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {
+        // Pointeur déjà relâché.
+      }
+      setGeste({ id, vers: ids.indexOf(id) });
+    },
+    onPointerMove: (e: PointerEvent) => viser(e.clientX, e.clientY),
+    onPointerUp: () => {
+      const g = courant.current;
+      setGeste(undefined);
+      if (g && g.vers !== ids.indexOf(g.id)) surDeplacer(g.id, g.vers);
+    },
+    onPointerCancel: () => setGeste(undefined),
+  });
+  return { ordre, enCours: geste?.id, poignee };
+}
+
+/** Poignée et flèches « Avant » / « Après » d’un élément à réorganiser. */
+export function CommandesReorg({
+  nom,
+  index,
+  total,
+  vertical = true,
+  poignee,
+  deplacer,
+}: {
+  nom: string;
+  index: number;
+  total: number;
+  vertical?: boolean;
+  poignee: ReturnType<ReturnType<typeof useReorganisation>['poignee']>;
+  deplacer: (vers: number) => void;
+}) {
+  return (
+    <span class={`reorg${vertical ? ' reorg-vertical' : ''}`}>
+      <button
+        type="button"
+        class="reorg-fleche"
+        aria-label={`Avant : ${nom}`}
+        disabled={index === 0}
+        onClick={() => deplacer(index - 1)}
+      >
+        <Icone nom="chevronGauche" />
+      </button>
+      <span class="reorg-poignee" aria-hidden="true" {...poignee}>
+        <Icone nom="grille" />
+      </span>
+      <button
+        type="button"
+        class="reorg-fleche"
+        aria-label={`Après : ${nom}`}
+        disabled={index === total - 1}
+        onClick={() => deplacer(index + 1)}
+      >
+        <Icone nom="chevronDroite" />
+      </button>
+    </span>
   );
 }
