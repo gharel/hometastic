@@ -15,6 +15,7 @@ Demande du 8 décembre 2026 : « peut-on ajouter des notifications quand un él�
 - [x] **Sobriété** : titre et texte limités (80 et 200 caractères), type d’alerte contrôlé ; le relais n’écrit aucun journal contenant un nom, un article ou un identifiant.
 - [x] **Sans relais configuré** (variable du dépôt `RELAIS_URL` absente) ou hors ligne : l’app fonctionne comme avant, sans message d’erreur ; les deux réglages de Nous n’apparaissent pas.
 - [x] **Tests** : `alertes.test.ts` (textes, regroupement des ajouts, envoi au passage en arrière-plan) et `relais.test.ts` (refus d’une origine, d’un type ou d’un appel sans jeton, filtrage de l’auteur et des réglages, envoi Cloud Messaging, suppression d’un jeton périmé) ; essai le 8 décembre 2026 avec le vrai projet Firebase et un relais simulé : l’app envoie « fait les courses » puis les ajouts regroupés au passage en arrière-plan, et Firestore accepte le jeton pour son foyer (200) et le refuse pour un autre (403).
+- [x] **Le bon membre** (constat du 8 décembre 2026 : les deux téléphones enregistrés au nom du même membre, donc aucune alerte) : changer « Ce téléphone est celui de » dans Nous met aussi à jour l’enregistrement du téléphone ; un téléphone relié qui ne sait pas à qui il est demande « Qui utilise ce téléphone ? » sur Aujourd’hui, au lieu de passer en silence pour le premier membre. Diagnostic sans donnée personnelle : `.github/workflows/diagnostic.yml`.
 - [ ] Essai réel avec deux téléphones, une fois le relais déployé par l’utilisateur (`docs/RELAIS.md`) et `RELAIS_URL` renseignée.
 
 ## Hors périmètre

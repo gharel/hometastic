@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { EnteteSimple } from '../app/EnteteSimple';
-import { choisirMembre, depot, foyer } from '../app/etat';
+import { choisirMembreDuTelephone } from '../app/actions';
+import { depot, foyer } from '../app/etat';
 import { installation } from '../app/installation';
 import { Icone } from '../app/icones';
 import type { Membre } from '../domaine/types';
@@ -54,8 +55,8 @@ export function Rejoindre({ code }: { code: string }) {
               key={m.id}
               type="button"
               class="pilule"
-              onClick={() => {
-                choisirMembre(m.id);
+              onClick={async () => {
+                await choisirMembreDuTelephone(m.id);
                 recharger();
               }}
             >

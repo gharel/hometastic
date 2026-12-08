@@ -18,6 +18,29 @@ function idAppareil(): string {
   }
 }
 
+/**
+ * Le téléphone change de membre (Nous, ou « Qui utilise ce téléphone ? ») : son enregistrement suit,
+ * sinon le relais le prendrait pour l’auteur et ne le préviendrait plus (spec 011).
+ */
+export async function changerMembreAppareil(membreId: string): Promise<void> {
+  const foyerId = foyerRelie();
+  let id: string | null;
+  try {
+    id = localStorage.getItem(CLE_APPAREIL);
+  } catch {
+    return;
+  }
+  if (!configFirebase || !foyerId || !id) return;
+  const { connecter } = await import('./firebase');
+  const { db } = await connecter(configFirebase);
+  const { doc, setDoc } = await import('firebase/firestore');
+  await setDoc(
+    doc(db, 'foyers', foyerId, 'appareils', id),
+    { membreId, majLe: new Date().toISOString() },
+    { merge: true },
+  );
+}
+
 export const rappelsPossibles = () => !!(configFirebase && cleVapid && foyerRelie());
 
 /** Enregistre ce téléphone, avec ses réglages d’alertes du foyer (spec 011), lus par le relais. */

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { annoncer, choisirMembre, depot, foyer, membreCourant, membres, ouvrir } from '../app/etat';
+import { choisirMembreDuTelephone } from '../app/actions';
+import { annoncer, depot, foyer, membreCourant, membres, ouvrir } from '../app/etat';
 import { Icone, Illustration } from '../app/icones';
 import { BlocTete } from '../composants/communs';
 import { CarteInstallation } from '../composants/installation';
@@ -68,7 +69,7 @@ export function Nous() {
               class="pilule"
               aria-pressed={(membreCourant.value ?? membres.value[0]?.id) === m.id ? 'true' : 'false'}
               onClick={() => {
-                choisirMembre(m.id);
+                void choisirMembreDuTelephone(m.id);
                 annoncer(`Ce téléphone est celui de ${m.nom}`);
               }}
             >

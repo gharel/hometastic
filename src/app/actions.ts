@@ -43,6 +43,17 @@ import { etatSynchro } from '../donnees/synchro/synchro';
 import { alerteAjouts, alerteDebutCourses, alerteFinCourses } from '../domaine/alertes';
 import { alertesPossibles, creerRegroupeur, envoyerAlerte } from '../donnees/synchro/alertes';
 
+/** Ce téléphone est celui de ce membre ; son enregistrement pour les notifications suit (spec 011). */
+export async function choisirMembreDuTelephone(id: string) {
+  choisirMembre(id);
+  try {
+    const { changerMembreAppareil } = await import('../donnees/synchro/notifications');
+    await changerMembreAppareil(id);
+  } catch {
+    // Hors ligne : Firestore enverra le changement au retour du réseau, ou au prochain réglage.
+  }
+}
+
 /** Ajouts d’articles annoncés au foyer, regroupés : 2 minutes après le dernier, ou en arrière-plan (spec 011). */
 const ajoutsAAnnoncer = creerRegroupeur<Liste>((liste, noms) => {
   const alerte = alerteAjouts(moi.value?.nom, liste, noms);

@@ -1,4 +1,18 @@
-import { articles, aujourdhui, fiches, kmParFiche, listes, moi, projets, taches } from '../app/etat';
+import { choisirMembreDuTelephone } from '../app/actions';
+import {
+  annoncer,
+  articles,
+  aujourdhui,
+  fiches,
+  kmParFiche,
+  listes,
+  membreCourant,
+  membres,
+  moi,
+  projets,
+  taches,
+} from '../app/etat';
+import { foyerRelie } from '../donnees/synchro/config';
 import { Icone, IconeArticle, Illustration } from '../app/icones';
 import { TYPES_PROJET, iconeFiche, pluriel } from '../app/libelles';
 import { BlocTete, ListeTaches, Vide } from '../composants/communs';
@@ -7,6 +21,40 @@ import { BandeauCourses } from './Courses';
 import { formatCourt, formatLong, relatif } from '../domaine/dates';
 import { CATEGORIES_SORTIE } from '../domaine/sorties';
 import { echeancesAVenir, regrouper } from '../domaine/taches';
+
+/**
+ * Foyer partagé, mais ce téléphone ne sait pas à qui il est : sans ce choix, il passerait pour le premier
+ * membre (alertes non reçues, ajouts au mauvais nom).
+ */
+function QuiEstCe() {
+  if (!foyerRelie() || membres.value.length < 2) return null;
+  if (membres.value.some((m) => m.id === membreCourant.value)) return null;
+  return (
+    <div class="bandeau qui-est-ce" role="group" aria-labelledby="t-qui-est-ce">
+      <p id="t-qui-est-ce">
+        <strong>Qui utilise ce téléphone ?</strong> Pour recevoir les alertes des autres et signer vos ajouts.
+      </p>
+      <div class="pilules">
+        {membres.value.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            class="pilule"
+            onClick={() => {
+              void choisirMembreDuTelephone(m.id);
+              annoncer(`Ce téléphone est celui de ${m.nom}`);
+            }}
+          >
+            <span class={`avatar ${m.couleur}`} aria-hidden="true">
+              {m.nom.charAt(0).toUpperCase()}
+            </span>
+            {m.nom}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function Aujourdhui() {
   const auj = aujourdhui.value;
@@ -46,6 +94,7 @@ export function Aujourdhui() {
           ', et la liste de courses est vide.'
         )}
       </p>
+      <QuiEstCe />
       {courses && <BandeauCourses liste={courses} />}
       <CarteInstallation lieu="aujourdhui" />
 

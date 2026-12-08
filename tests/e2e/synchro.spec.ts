@@ -38,3 +38,19 @@ test('premier lancement : « J’ai reçu une invitation » ouvre l’écran Rej
   await page.getByRole('button', { name: 'Rejoindre', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Rejoindre le foyer' })).toBeVisible();
 });
+
+test('foyer partagé : un téléphone sans membre choisi demande qui l’utilise (spec 011)', async ({ page }) => {
+  await creerFoyer(page);
+  await page.evaluate(() => {
+    localStorage.setItem('nid:synchro', JSON.stringify({ foyerId: 'foyer-essai' }));
+    localStorage.removeItem('nid:membre');
+  });
+  await page.reload();
+  const question = page.getByRole('group', { name: /Qui utilise ce téléphone/ });
+  await expect(question).toBeVisible();
+  const r = await new AxeBuilder({ page }).analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+  await question.getByRole('button', { name: 'Hélène' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(page.getByText('Bonjour Hélène.')).toBeVisible();
+});

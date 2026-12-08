@@ -1419,3 +1419,11 @@ dialog .icone-choix {
   font-weight: 600;
   color: var(--texte);
 }
+
+/* « Qui utilise ce téléphone ? » sur Aujourd’hui (spec 011) */
+.bandeau.qui-est-ce {
+  flex-direction: column;
+}
+.bandeau.qui-est-ce p {
+  margin: 0;
+}
