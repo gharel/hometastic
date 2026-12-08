@@ -1,0 +1,5 @@
+# Faux positifs de gitleaks relus le 8 décembre 2026 : valeurs fictives des tests de configuration Firebase.
+# Une ligne par trouvaille : commit:fichier:règle:ligne.
+15a6bcbd3c3f81aa5fcf6c3f7453a7a38f08bdaf:tests/domaine/config-firebase.test.ts:generic-api-key:10
+15a6bcbd3c3f81aa5fcf6c3f7453a7a38f08bdaf:tests/domaine/config-firebase.test.ts:generic-api-key:20
+15a6bcbd3c3f81aa5fcf6c3f7453a7a38f08bdaf:tests/domaine/config-firebase.test.ts:generic-api-key:57
