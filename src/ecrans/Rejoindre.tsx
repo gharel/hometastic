@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
 import { EnteteSimple } from '../app/EnteteSimple';
 import { choisirMembre, depot, foyer } from '../app/etat';
+import { installation } from '../app/installation';
 import { Icone } from '../app/icones';
 import type { Membre } from '../domaine/types';
 import { configFirebase, foyerRelie } from '../donnees/synchro/config';
-import { decoderInvitation } from '../donnees/synchro/invitation';
+import { decoderInvitation, encoderInvitation } from '../donnees/synchro/invitation';
 
 /** Après avoir rejoint : on recharge pour lire le foyer partagé plutôt que les données locales. */
 function recharger() {
@@ -25,8 +26,13 @@ export function Rejoindre({ code }: { code: string }) {
   const [etat, setEtat] = useState<'attente' | 'en-cours' | 'choix'>('attente');
   const [erreur, setErreur] = useState<string | undefined>();
   const [qui, setQui] = useState<Membre[]>([]);
+  const [copie, setCopie] = useState<string | undefined>();
   const invitation = decoderInvitation(code);
-  const dejaRelie = invitation && foyerRelie() === invitation.foyerId;
+  // Lu une seule fois : pendant « Rejoindre », le téléphone devient relié et le choix du prénom
+  // doit rester affiché (sinon l’écran passait à « déjà relié » sans recharger le foyer partagé).
+  const [dejaRelie] = useState(() => !!invitation && foyerRelie() === invitation.foyerId);
+  // iPhone dans Safari ou Brave : l’app de l’écran d’accueil a son propre stockage (décision 72).
+  const navigateurIos = installation.value === 'ios';
 
   let contenu;
   if (!configFirebase) {
@@ -38,8 +44,6 @@ export function Rejoindre({ code }: { code: string }) {
     );
   } else if (!invitation) {
     contenu = <p class="vide">Ce lien d’invitation est incomplet ou abîmé. Demandez un nouveau lien.</p>;
-  } else if (dejaRelie) {
-    contenu = <p class="vide">Ce téléphone est déjà relié à ce foyer.</p>;
   } else if (etat === 'choix') {
     contenu = (
       <>
@@ -64,9 +68,67 @@ export function Rejoindre({ code }: { code: string }) {
         </div>
       </>
     );
-  } else {
+  } else if (dejaRelie) {
     contenu = (
       <>
+        <p class="vide">Ce téléphone est déjà relié à ce foyer.</p>
+        <div class="actions">
+          <button type="button" class="bouton bouton-plein" onClick={recharger}>
+            Ouvrir le foyer partagé
+          </button>
+        </div>
+      </>
+    );
+  } else {
+    const codeSeul = encoderInvitation(invitation);
+    contenu = (
+      <>
+        {navigateurIos && (
+          <div class="carte etapes-invitation">
+            <p class="chapeau">
+              <strong>Sur iPhone, rejoignez depuis l’app installée</strong> : elle ne voit pas ce qui est fait
+              dans le navigateur.
+            </p>
+            <ol>
+              <li>Copiez le code d’invitation ci-dessous.</li>
+              <li>Partager, puis « Sur l’écran d’accueil », puis Ajouter (si ce n’est pas déjà fait).</li>
+              <li>
+                Ouvrez Hometastic depuis l’icône : « J’ai reçu une invitation », collez le code (ou Nous, « Ou
+                collez le lien reçu »).
+              </li>
+            </ol>
+            <div class="actions">
+              <button
+                type="button"
+                class="bouton bouton-plein"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(codeSeul)
+                    .then(() => setCopie('Code copié. Ouvrez maintenant Hometastic depuis son icône.'))
+                    .catch(() => setCopie('Copie impossible : touchez le code pour le sélectionner.'));
+                }}
+              >
+                <Icone nom="partager" />
+                Copier le code
+              </button>
+            </div>
+            <label class="vh" for="code-invitation">
+              Code d’invitation
+            </label>
+            <input
+              id="code-invitation"
+              class="champ"
+              readOnly
+              value={codeSeul}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            {copie && (
+              <p class="aide" role="status">
+                {copie}
+              </p>
+            )}
+          </div>
+        )}
         <p class="chapeau">
           Ce téléphone va partager les courses, les tâches et tout le foyer avec celui qui vous a envoyé le
           lien, en temps réel.
@@ -83,7 +145,7 @@ export function Rejoindre({ code }: { code: string }) {
         <div class="actions">
           <button
             type="button"
-            class="bouton bouton-plein"
+            class={`bouton${navigateurIos ? '' : ' bouton-plein'}`}
             disabled={etat === 'en-cours'}
             onClick={async () => {
               setEtat('en-cours');
@@ -102,7 +164,11 @@ export function Rejoindre({ code }: { code: string }) {
             }}
           >
             <Icone nom="nous" />
-            {etat === 'en-cours' ? 'Connexion…' : 'Rejoindre le foyer'}
+            {etat === 'en-cours'
+              ? 'Connexion…'
+              : navigateurIos
+                ? 'Rejoindre dans ce navigateur'
+                : 'Rejoindre le foyer'}
           </button>
         </div>
       </>
@@ -124,7 +190,17 @@ export function Rejoindre({ code }: { code: string }) {
             </p>
           ) : null}
           <p class="aide">
-            <a href="#/aujourdhui">Retour à Hometastic</a>
+            <a
+              href="#/aujourdhui"
+              onClick={(e) => {
+                // Relié pendant ce passage : recharger pour lire le foyer partagé.
+                if (!foyerRelie()) return;
+                e.preventDefault();
+                recharger();
+              }}
+            >
+              Retour à Hometastic
+            </a>
           </p>
         </section>
       </main>

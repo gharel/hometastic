@@ -26,3 +26,15 @@ test('Lien d’invitation ouvert avant le branchement : message clair, sans plan
   await page.getByRole('link', { name: 'Retour à Hometastic' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Bienvenue dans Hometastic' })).toBeVisible();
 });
+
+test('premier lancement : « J’ai reçu une invitation » ouvre l’écran Rejoindre', async ({ page }) => {
+  await page.goto('./');
+  await page.getByText('J’ai reçu une invitation').click();
+  const champ = page.getByLabel('Lien ou code d’invitation');
+  await champ.fill('pas un code');
+  await page.getByRole('button', { name: 'Rejoindre', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('n’est pas valide');
+  await champ.fill(`https://exemple.org/#/rejoindre/abcdefghij12.${'s'.repeat(22)}.${'c'.repeat(43)}`);
+  await page.getByRole('button', { name: 'Rejoindre', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Rejoindre le foyer' })).toBeVisible();
+});

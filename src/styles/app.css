@@ -1268,3 +1268,26 @@ dialog .icone-choix {
 .tuile.nouvelle {
   animation: none;
 }
+
+/* ---------- Invitation sur iPhone (8 décembre) ---------- */
+.etapes-invitation,
+.invitation-recue {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+}
+.etapes-invitation ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.invitation-recue > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--primaire);
+  cursor: pointer;
+}

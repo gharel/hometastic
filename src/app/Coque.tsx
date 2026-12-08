@@ -12,6 +12,7 @@ import { Nous } from '../ecrans/Nous';
 import { Projet } from '../ecrans/Projet';
 import { Rejoindre } from '../ecrans/Rejoindre';
 import { etatSynchro, type EtatSynchro } from '../donnees/synchro/synchro';
+import { decoderInvitation, encoderInvitation } from '../donnees/synchro/invitation';
 import { BoutonTheme } from './BoutonTheme';
 import { EnteteSimple } from './EnteteSimple';
 import { LienPerso } from './LienPerso';
@@ -114,6 +115,46 @@ function Annonce() {
   );
 }
 
+/** Premier lancement avec un lien reçu : coller le code au lieu de créer un foyer provisoire. */
+function InvitationRecue() {
+  const [texte, setTexte] = useState('');
+  const [erreur, setErreur] = useState(false);
+  return (
+    <details class="carte invitation-recue">
+      <summary>J’ai reçu une invitation</summary>
+      <form
+        class="saisie-article"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const invitation = decoderInvitation(texte);
+          setErreur(!invitation);
+          if (invitation) location.hash = `#/rejoindre/${encoderInvitation(invitation)}`;
+        }}
+      >
+        <label class="vh" for="invitation-recue">
+          Lien ou code d’invitation
+        </label>
+        <input
+          id="invitation-recue"
+          class="champ"
+          autoComplete="off"
+          placeholder="Collez le lien ou le code"
+          value={texte}
+          onInput={(e) => setTexte(e.currentTarget.value)}
+        />
+        <button type="submit" class="bouton bouton-plein" disabled={!texte.trim()}>
+          Rejoindre
+        </button>
+      </form>
+      {erreur && (
+        <p class="aide" role="alert">
+          Ce lien ou ce code n’est pas valide.
+        </p>
+      )}
+    </details>
+  );
+}
+
 function Accueil() {
   return (
     <>
@@ -125,6 +166,7 @@ function Accueil() {
           : maison, voitures, enfants, voyages.
         </p>
         <CarteInstallation lieu="accueil" />
+        <InvitationRecue />
         <FormAccueil />
         <div class="restaurer">
           <label class="bouton">
