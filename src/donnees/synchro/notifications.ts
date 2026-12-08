@@ -3,6 +3,7 @@
  * foyers/{foyerId}/appareils ; une tâche GitHub Actions programmée envoie les rappels (ADR 0005).
  * Sur iPhone, il faut d’abord ajouter Hometastic à l’écran d’accueil et l’ouvrir depuis l’icône.
  */
+import { lireReglages, type ReglagesAlertes } from './alertes';
 import { cleVapid, configFirebase, foyerRelie } from './config';
 
 const CLE_APPAREIL = 'nid:appareil';
@@ -19,7 +20,11 @@ function idAppareil(): string {
 
 export const rappelsPossibles = () => !!(configFirebase && cleVapid && foyerRelie());
 
-export async function activerRappels(membreId: string | undefined): Promise<void> {
+/** Enregistre ce téléphone, avec ses réglages d’alertes du foyer (spec 011), lus par le relais. */
+export async function activerRappels(
+  membreId: string | undefined,
+  alertes: ReglagesAlertes = lireReglages(),
+): Promise<void> {
   const foyerId = foyerRelie();
   if (!configFirebase || !cleVapid || !foyerId) throw new Error('Synchronisation à activer d’abord.');
   const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
@@ -42,6 +47,7 @@ export async function activerRappels(membreId: string | undefined): Promise<void
     id,
     jeton,
     membreId: membreId ?? null,
+    alertes,
     majLe: new Date().toISOString(),
   });
 }

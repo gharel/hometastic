@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_CONFIG?: string;
   /** Clé publique Web Push (VAPID) du projet Firebase. */
   readonly VITE_FIREBASE_VAPID?: string;
+  /** Adresse du relais Cloudflare des alertes du foyer (variable du dépôt RELAIS_URL, ADR 0006). */
+  readonly VITE_RELAIS_URL?: string;
 }
 
 interface ImportMeta {

@@ -4,6 +4,7 @@ import { Icone } from '../app/icones';
 import { BlocTete } from '../composants/communs';
 import { de } from '../domaine/francais';
 import { listeNoms } from '../domaine/membres';
+import { changerReglages, lireReglages, relaisUrl, type ReglagesAlertes } from '../donnees/synchro/alertes';
 import { cleVapid } from '../donnees/synchro/config';
 import { decoderInvitation, encoderInvitation } from '../donnees/synchro/invitation';
 import {
@@ -97,6 +98,8 @@ export function BlocSynchro() {
     : autres.value.length > 1
       ? `Téléphones ${de(noms)}`
       : `Téléphone ${de(noms)}`;
+
+  const [reglages, setReglages] = useState<ReglagesAlertes>(lireReglages);
 
   useEffect(() => {
     if (relie) void nombreDeTelephones().then(setTelephones, () => undefined);
@@ -255,6 +258,42 @@ export function BlocSynchro() {
           </button>
         ) : null}
       </div>
+      {relaisUrl && cleVapid ? (
+        <fieldset class="alertes-foyer" disabled={enCours}>
+          <legend>Alertes sur ce téléphone</legend>
+          {(
+            [
+              ['courses', 'Quand quelqu’un fait les courses', 'Au départ et au retour du magasin.'],
+              ['ajouts', 'Quand un article est ajouté', 'Regroupés, deux minutes après le dernier ajout.'],
+            ] as const
+          ).map(([cle, libelle, detail]) => (
+            <label key={cle} class="case-a-cocher">
+              <input
+                type="checkbox"
+                checked={reglages[cle]}
+                onChange={(e) => {
+                  const avant = reglages;
+                  const apres = { ...reglages, [cle]: e.currentTarget.checked };
+                  setReglages(apres);
+                  void action(async () => {
+                    try {
+                      await changerReglages(apres, moi.value?.id);
+                      annoncer('Alertes enregistrées sur ce téléphone');
+                    } catch (err) {
+                      setReglages(avant);
+                      annoncer(message(err, 'Alertes indisponibles sur ce téléphone'));
+                    }
+                  })();
+                }}
+              />
+              <span>
+                {libelle}
+                <small>{detail}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       {lien ? (
         <>
           <label class="vh" for="lien-invitation">

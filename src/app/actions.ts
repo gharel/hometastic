@@ -40,6 +40,18 @@ import {
   taches,
 } from './etat';
 import { etatSynchro } from '../donnees/synchro/synchro';
+import { alerteAjouts, alerteDebutCourses, alerteFinCourses } from '../domaine/alertes';
+import { alertesPossibles, creerRegroupeur, envoyerAlerte } from '../donnees/synchro/alertes';
+
+/** Ajouts d’articles annoncés au foyer, regroupés : 2 minutes après le dernier, ou en arrière-plan (spec 011). */
+const ajoutsAAnnoncer = creerRegroupeur<Liste>((liste, noms) => {
+  const alerte = alerteAjouts(moi.value?.nom, liste, noms);
+  if (alerte) void envoyerAlerte(alerte, moi.value?.id);
+}, 120_000);
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') ajoutsAAnnoncer.vider();
+  });
 
 const maintenant = () => new Date().toISOString();
 /** « Tâche enregistrée sur ce téléphone », ou « Tâche enregistrée » quand le foyer est partagé. */
@@ -127,6 +139,8 @@ export async function ajouterArticle(
   };
   await depot().mettre('articles', article);
   annoncer(`Sur la liste : ${nomFinal}`);
+  const liste = listes.value.find((l) => l.id === listeId);
+  if (liste?.type === 'courses' && alertesPossibles()) ajoutsAAnnoncer.ajouter(liste.id, liste, nomFinal);
   return article;
 }
 
@@ -165,7 +179,10 @@ export async function commencerCourses(liste: Liste) {
     return;
   for (const a of articles.value.filter((a) => a.listeId === liste.id && a.introuvable))
     await depot().mettre('articles', { ...a, introuvable: undefined });
+  const dejaEnCours = coursesEnCours(liste, Date.now()) && liste.enCourses?.par === moi.value?.id;
   await depot().mettre('listes', { ...liste, enCourses: { par: moi.value?.id, depuis: maintenant() } });
+  if (!dejaEnCours && alertesPossibles())
+    void envoyerAlerte(alerteDebutCourses(moi.value?.nom, liste), moi.value?.id);
 }
 
 /** « Courses terminées » : bilan gardé sur la liste et montré aux autres. */
@@ -179,6 +196,7 @@ export async function terminerCourses(liste: Liste) {
   );
   await depot().mettre('listes', { ...liste, enCourses: undefined, dernieresCourses: bilan });
   annoncer(`Courses terminées : ${decrireBilan(bilan)}`);
+  if (alertesPossibles()) void envoyerAlerte(alerteFinCourses(moi.value?.nom, liste, bilan), moi.value?.id);
 }
 
 /** Quitter le mode magasin sans bilan (entré par erreur). */
