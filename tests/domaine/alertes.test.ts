@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { alerteAjouts, alerteDebutCourses, alerteFinCourses } from '../../src/domaine/alertes';
 import { typographier } from '../../src/domaine/typographie';
-import { creerRegroupeur } from '../../src/donnees/synchro/alertes';
+import { creerRegroupeur, lireReglages } from '../../src/donnees/synchro/alertes';
 
 /** Alertes du foyer : textes et regroupement des ajouts (spec 011). */
 
@@ -69,5 +69,31 @@ describe('regroupement des ajouts', () => {
     vi.advanceTimersByTime(200_000);
     g.vider();
     expect(envois).toEqual([['Pain']]);
+  });
+});
+
+describe('réglages individuels des notifications', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stockage(valeurs: Record<string, string>) {
+    vi.stubGlobal('localStorage', {
+      getItem: (c: string) => valeurs[c] ?? null,
+      setItem: (c: string, v: string) => void (valeurs[c] = v),
+    });
+  }
+
+  it('tout est décoché sur un téléphone jamais enregistré', () => {
+    stockage({});
+    expect(lireReglages()).toEqual({ rappels: false, courses: false, ajouts: false });
+  });
+
+  it('un téléphone déjà enregistré garde rappels et courses, sans les ajouts', () => {
+    stockage({ 'nid:appareil': 'a1' });
+    expect(lireReglages()).toEqual({ rappels: true, courses: true, ajouts: false });
+  });
+
+  it('chaque case est retenue à part', () => {
+    stockage({ 'nid:alertes': JSON.stringify({ rappels: false, courses: true, ajouts: true }) });
+    expect(lireReglages()).toEqual({ rappels: false, courses: true, ajouts: true });
   });
 });

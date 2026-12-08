@@ -107,7 +107,7 @@ Sur iPhone, Hometastic ajoutée à l’écran d’accueil a **son propre stockag
 4. **Téléphone d’Hélène** : dans Messages, **appui long sur le lien → Copier**. Ne pas le toucher : il s’ouvrirait dans Brave, pas dans l’app installée.
 5. Ouvrir Hometastic **depuis l’icône**. Au premier lancement, taper son prénom et valider : ce foyer provisoire sert seulement à entrer dans l’app et ne sera plus affiché.
 6. Nous → champ « Ou collez le lien reçu » → coller → **Rejoindre** → **Rejoindre le foyer** → toucher son prénom. Ce qui était déjà dans l’app de ce téléphone n’est plus affiché (exporter avant si besoin).
-7. **Rappels**, sur chaque téléphone, toujours depuis l’icône : Nous → **Recevoir les rappels** et accepter les notifications. Sur iPhone, les notifications web ne marchent que dans l’app installée (iOS 16.4 ou plus).
+7. **Rappels**, sur chaque téléphone, toujours depuis l’icône : Nous → cocher **Rappels des tâches** et accepter les notifications (chaque notification se coche à part, téléphone par téléphone). Sur iPhone, les notifications web ne marchent que dans l’app installée (iOS 16.4 ou plus).
 
 ## Bon à savoir
 

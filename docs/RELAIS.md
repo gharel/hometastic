@@ -47,7 +47,7 @@ Ne l’envoie à personne, ni dans la conversation : tu vas le coller toi-même 
 
 ## 7. Sur chaque téléphone, après la publication
 
-Ouvre Hometastic depuis l’icône de l’écran d’accueil → **Nous** → **Recevoir les rappels** si ce n’est pas déjà fait, puis coche **Quand quelqu’un fait les courses** et, si tu veux, **Quand un article est ajouté**.
+Ouvre Hometastic depuis l’icône de l’écran d’accueil → **Nous** → **Notifications sur ce téléphone** : chacun coche ce qu’il veut recevoir, indépendamment des autres (**Rappels des tâches**, **Quand quelqu’un fait les courses**, **Quand un article est ajouté**). Accepter les notifications à la première case cochée.
 
 ## Mettre à jour le relais plus tard
 

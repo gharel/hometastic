@@ -56,7 +56,10 @@ for (const foyer of (await db.collection('foyers').get()).docs) {
   const aEnvoyer = candidats.filter((_, i) => !deja[i]?.exists);
   if (!aEnvoyer.length) continue;
 
-  const appareils = (await foyer.ref.collection('appareils').get()).docs.filter((a) => a.get('jeton'));
+  // Rappels coupés sur un téléphone (Nous, spec 011) : il n’en reçoit plus, même en secours.
+  const appareils = (await foyer.ref.collection('appareils').get()).docs.filter(
+    (a) => a.get('jeton') && a.get('alertes')?.rappels !== false,
+  );
   for (const rappel of aEnvoyer) {
     const vises =
       rappel.pour === 'tous' ? appareils : appareils.filter((a) => rappel.pour.includes(a.get('membreId')));

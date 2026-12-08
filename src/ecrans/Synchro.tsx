@@ -238,60 +238,44 @@ export function BlocSynchro() {
           <Icone nom="partager" />
           {autres.value.length === 1 ? `Inviter ${autres.value[0]?.nom ?? ''}` : 'Inviter'}
         </button>
-        {cleVapid ? (
-          <button
-            type="button"
-            class="bouton"
-            disabled={enCours}
-            onClick={action(async () => {
-              try {
-                const { activerRappels } = await import('../donnees/synchro/notifications');
-                await activerRappels(moi.value?.id);
-                annoncer('Rappels activés sur ce téléphone');
-              } catch (e) {
-                annoncer(message(e, 'Rappels indisponibles sur ce téléphone'));
-              }
-            })}
-          >
-            <Icone nom="cloche" />
-            Recevoir les rappels
-          </button>
-        ) : null}
       </div>
-      {relaisUrl && cleVapid ? (
+      {cleVapid ? (
         <fieldset class="alertes-foyer" disabled={enCours}>
-          <legend>Alertes sur ce téléphone</legend>
+          <legend>Notifications sur ce téléphone</legend>
           {(
             [
+              ['rappels', 'Rappels des tâches', 'À l’heure de la tâche, ou à 8 h.'],
               ['courses', 'Quand quelqu’un fait les courses', 'Au départ et au retour du magasin.'],
               ['ajouts', 'Quand un article est ajouté', 'Regroupés, deux minutes après le dernier ajout.'],
             ] as const
-          ).map(([cle, libelle, detail]) => (
-            <label key={cle} class="case-a-cocher">
-              <input
-                type="checkbox"
-                checked={reglages[cle]}
-                onChange={(e) => {
-                  const avant = reglages;
-                  const apres = { ...reglages, [cle]: e.currentTarget.checked };
-                  setReglages(apres);
-                  void action(async () => {
-                    try {
-                      await changerReglages(apres, moi.value?.id);
-                      annoncer('Alertes enregistrées sur ce téléphone');
-                    } catch (err) {
-                      setReglages(avant);
-                      annoncer(message(err, 'Alertes indisponibles sur ce téléphone'));
-                    }
-                  })();
-                }}
-              />
-              <span>
-                {libelle}
-                <small>{detail}</small>
-              </span>
-            </label>
-          ))}
+          )
+            .filter(([cle]) => cle === 'rappels' || relaisUrl)
+            .map(([cle, libelle, detail]) => (
+              <label key={cle} class="case-a-cocher">
+                <input
+                  type="checkbox"
+                  checked={reglages[cle]}
+                  onChange={(e) => {
+                    const avant = reglages;
+                    const apres = { ...reglages, [cle]: e.currentTarget.checked };
+                    setReglages(apres);
+                    void action(async () => {
+                      try {
+                        await changerReglages(apres, moi.value?.id);
+                        annoncer('Notifications réglées sur ce téléphone');
+                      } catch (err) {
+                        setReglages(avant);
+                        annoncer(message(err, 'Notifications indisponibles sur ce téléphone'));
+                      }
+                    })();
+                  }}
+                />
+                <span>
+                  {libelle}
+                  <small>{detail}</small>
+                </span>
+              </label>
+            ))}
         </fieldset>
       ) : null}
       {lien ? (

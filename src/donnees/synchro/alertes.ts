@@ -11,23 +11,28 @@ export const relaisUrl = (import.meta.env.VITE_RELAIS_URL || '').replace(/\/+$/,
 /** Les alertes sont possibles : relais, notifications et foyer partagé. */
 export const alertesPossibles = () => !!(relaisUrl && cleVapid && configFirebase && foyerRelie());
 
+/** Chaque notification s’active ou se désactive à part, téléphone par téléphone. */
 export interface ReglagesAlertes {
+  rappels: boolean;
   courses: boolean;
   ajouts: boolean;
 }
 
-export const REGLAGES_PAR_DEFAUT: ReglagesAlertes = { courses: true, ajouts: false };
+/** Réglages d’un téléphone enregistré avant qu’ils existent : les mêmes que ceux du relais et des rappels. */
+export const REGLAGES_PAR_DEFAUT: ReglagesAlertes = { rappels: true, courses: true, ajouts: false };
+const AUCUNE: ReglagesAlertes = { rappels: false, courses: false, ajouts: false };
 const CLE_REGLAGES = 'nid:alertes';
+/** Posée par le premier « Recevoir les rappels » : le téléphone est déjà enregistré. */
+const CLE_APPAREIL = 'nid:appareil';
 
 export function lireReglages(): ReglagesAlertes {
   try {
     const v = JSON.parse(localStorage.getItem(CLE_REGLAGES) ?? 'null') as Partial<ReglagesAlertes> | null;
-    return {
-      courses: typeof v?.courses === 'boolean' ? v.courses : REGLAGES_PAR_DEFAUT.courses,
-      ajouts: typeof v?.ajouts === 'boolean' ? v.ajouts : REGLAGES_PAR_DEFAUT.ajouts,
-    };
+    const base = v || localStorage.getItem(CLE_APPAREIL) ? REGLAGES_PAR_DEFAUT : AUCUNE;
+    const lire = (cle: keyof ReglagesAlertes) => (typeof v?.[cle] === 'boolean' ? v[cle] : base[cle]);
+    return { rappels: lire('rappels'), courses: lire('courses'), ajouts: lire('ajouts') };
   } catch {
-    return { ...REGLAGES_PAR_DEFAUT };
+    return { ...AUCUNE };
   }
 }
 
