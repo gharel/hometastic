@@ -142,9 +142,23 @@ test('Mode magasin : grandes tuiles par rayon, pas trouvé, annuler, courses ter
   await expect(page.locator('.bandeau')).toContainText(
     /Courses faites par Guillaume\s:\s1\sarticle,\s1\spas\strouvé/,
   );
-  // Ce que Guillaume a ajouté est mis en évidence pour Hélène.
-  await expect(tuile(page, 'Pain')).toHaveClass(/nouvelle/);
+  // Pain, déjà vu par Hélène avant de changer de page : plus d’anneau, mais toujours « ajouté par ».
+  await expect(tuile(page, 'Pain')).not.toHaveClass(/nouvelle/);
   await expect(tuile(page, 'Pain')).toHaveAccessibleName(/ajouté par Guillaume/);
+
+  // Nouvel ajout de Guillaume : anneau à la première vue d’Hélène, éteint au changement de page.
+  await changerDeTelephone(page, 'Guillaume');
+  await aller(page, 'Courses');
+  const saisie = page.getByRole('textbox', { name: 'Ajouter un article' });
+  await saisie.fill('beurre');
+  await saisie.press('Enter');
+  await changerDeTelephone(page, 'Hélène');
+  await aller(page, 'Courses');
+  await expect(tuile(page, 'Beurre')).toHaveClass(/nouvelle/);
+  await aller(page, 'Aujourd’hui');
+  await aller(page, 'Courses');
+  await expect(tuile(page, 'Beurre')).not.toHaveClass(/nouvelle/);
+  await expect(tuile(page, 'Beurre')).toHaveAccessibleName(/ajouté par Guillaume/);
 });
 
 test('À faire : glisser pour terminer ou reporter, dates lisibles, filtres sur une ligne', async ({

@@ -16,6 +16,7 @@ import {
 import { articles, aujourdhui, fiches, listes, membres, moi, ouvrir, projets } from '../app/etat';
 import { Icone, IconeArticle, Illustration } from '../app/icones';
 import { iconeListe } from '../app/libelles';
+import { estNouvelle, marquerVue } from '../app/nouveautes';
 import {
   Astuce,
   BlocTete,
@@ -107,11 +108,16 @@ function Tuile({
       ? membres.value.find((m) => m.id === article.ajoutePar)
       : undefined;
   const introuvable = surListe && !!article.introuvable;
+  // L’anneau s’éteint 20 secondes après la première vue, ou au changement de page ; l’avatar reste.
+  const anneau = !!par && estNouvelle(article.id);
+  useEffect(() => {
+    if (par) marquerVue(article.id);
+  }, [par, article.id]);
   return (
     <li class={magasin ? 'tuile-magasin' : undefined}>
       <button
         type="button"
-        class={`tuile ${surListe ? 'sur-liste' : 'recente'}${par ? ' nouvelle' : ''}${introuvable ? ' introuvable' : ''}`}
+        class={`tuile ${surListe ? 'sur-liste' : 'recente'}${anneau ? ' nouvelle' : ''}${introuvable ? ' introuvable' : ''}`}
         data-article={article.nom}
         {...gestes}
         onClick={() => {
