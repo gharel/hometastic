@@ -1427,3 +1427,11 @@ dialog .icone-choix {
 .bandeau.qui-est-ce p {
   margin: 0;
 }
+
+/* Au doigt ou à la souris, aucun contour de focus, même après une ouverture par notification (src/app/modalite.ts). */
+html[data-saisie='pointeur'] :focus-visible,
+html[data-saisie='pointeur'] .choix label:has(input:focus-visible),
+html[data-saisie='pointeur'] label.bouton:has(input:focus-visible),
+html[data-saisie='pointeur'] .menu-liste :is(a, button):focus-visible {
+  outline: none;
+}

@@ -54,3 +54,18 @@ test('foyer partagé : un téléphone sans membre choisi demande qui l’utilise
   await expect(question).toHaveCount(0);
   await expect(page.getByText('Bonjour Hélène.')).toBeVisible();
 });
+
+test('contour de focus au clavier seulement, même après un focus par programme', async ({ page }) => {
+  await creerFoyer(page);
+  const saisie = () => page.evaluate(() => document.documentElement.dataset.saisie);
+  const contour = () =>
+    page.evaluate(() =>
+      document.activeElement ? getComputedStyle(document.activeElement).outlineStyle : '',
+    );
+  await page.keyboard.press('Tab');
+  expect(await saisie()).toBe('clavier');
+  expect(await contour()).not.toBe('none');
+  await page.locator('#bouton-theme').click();
+  expect(await saisie()).toBe('pointeur');
+  expect(await contour()).toBe('none');
+});
