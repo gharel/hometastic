@@ -27,6 +27,7 @@ export const RAYONS: readonly (readonly [string, string])[] = [
   ['bebe', 'Bébé'],
   ['animaux', 'Animaux'],
   ['bricolage', 'Bricolage et maison'],
+  ['meubles', 'Meubles et équipement'],
   ['jardin', 'Jardin et piscine'],
   ['auto', 'Auto et moto'],
   ['pharmacie', 'Pharmacie'],
@@ -290,6 +291,45 @@ const LIGNES: readonly Ligne[] = [
   ['bougies', 'Bougies', 'candle', 'bricolage', 'bougie'],
   ['lampe-torche', 'Lampe torche', 'flashlight', 'bricolage', 'lampe'],
 
+  // Meubles et équipement
+  ['lit', 'Lit', 'bed', 'meubles', 'lits, sommier, sommiers'],
+  ['matelas', 'Matelas', 'nid-matelas', 'meubles', 'surmatelas'],
+  ['canape', 'Canapé', 'couch-and-lamp', 'meubles', 'canapés, sofa, fauteuil, fauteuils'],
+  ['table', 'Table', 'nid-table', 'meubles', 'tables, table basse, bureau'],
+  ['chaises', 'Chaises', 'chair', 'meubles', 'chaise, tabouret, tabourets'],
+  ['armoire', 'Armoire', 'nid-armoire', 'meubles', 'armoires, penderie, dressing'],
+  ['commode', 'Commode', 'nid-commode', 'meubles', 'commodes, buffet, meuble tv'],
+  ['etagere', 'Étagère', 'nid-etagere', 'meubles', 'étagères, bibliothèque'],
+  ['luminaires', 'Luminaires', 'nid-luminaire', 'meubles', 'luminaire, suspension, plafonnier, applique'],
+  ['lampe', 'Lampe', 'nid-lampe', 'meubles', 'lampes, lampe de chevet, lampadaire'],
+  ['tableaux', 'Tableaux', 'framed-picture', 'meubles', 'tableau, cadre, cadres, affiche, affiches'],
+  ['miroir', 'Miroir', 'mirror', 'meubles', 'miroirs'],
+  ['tapis', 'Tapis', 'nid-tapis', 'meubles', 'tapis de bain, paillasson'],
+  ['rideaux', 'Rideaux', 'nid-rideaux', 'meubles', 'rideau, voilage, voilages, store, stores'],
+  ['porte', 'Porte', 'door', 'meubles', 'portes'],
+  ['fenetre', 'Fenêtre', 'window', 'meubles', 'fenêtres, vitre, moustiquaire'],
+  ['plante-interieur', 'Plante d’intérieur', 'potted-plant', 'meubles', 'plantes d’intérieur'],
+  ['horloge', 'Horloge', 'mantelpiece-clock', 'meubles', 'pendule, réveil'],
+  ['television', 'Télévision', 'television', 'meubles', 'télé, tv'],
+  ['frigo', 'Frigo', 'nid-frigo', 'meubles', 'réfrigérateur, congélateur'],
+  ['four', 'Four', 'nid-four', 'meubles', 'cuisinière, plaques de cuisson'],
+  ['micro-ondes', 'Micro-ondes', 'nid-micro-ondes', 'meubles', 'micro onde, microondes'],
+  ['lave-linge', 'Lave-linge', 'nid-lave-linge', 'meubles', 'machine à laver, sèche-linge, lave-vaisselle'],
+  ['aspirateur', 'Aspirateur', 'nid-aspirateur', 'meubles', 'aspirateurs, aspirateur robot'],
+  ['baignoire', 'Baignoire', 'bathtub', 'meubles', 'bain'],
+  ['douche', 'Douche', 'shower', 'meubles', 'pommeau de douche, flexible de douche'],
+  ['wc', 'WC', 'toilet', 'meubles', 'toilettes, abattant'],
+  ['casserole', 'Casserole', 'nid-casserole', 'meubles', 'casseroles'],
+  ['poele', 'Poêle', 'cooking', 'meubles', 'poêles'],
+  ['marmite', 'Marmite', 'pot-of-food', 'meubles', 'faitout, cocotte'],
+  ['assiettes', 'Assiettes', 'nid-assiette', 'meubles', 'assiette, vaisselle, bols'],
+  ['couverts', 'Couverts', 'fork-and-knife-with-plate', 'meubles', 'fourchettes, couteaux de table'],
+  ['cuilleres', 'Cuillères', 'spoon', 'meubles', 'cuillère, louche'],
+  ['couteau-cuisine', 'Couteau de cuisine', 'kitchen-knife', 'meubles', 'couteaux de cuisine'],
+  ['verres-vin', 'Verres à vin', 'wine-glass', 'meubles', 'verre à vin'],
+  ['verres', 'Verres', 'tumbler-glass', 'meubles', 'verre, gobelets'],
+  ['theiere', 'Théière', 'teapot', 'meubles', 'bouilloire, cafetière'],
+
   // Jardin et piscine
   ['terreau', 'Terreau', 'nid-terreau', 'jardin', 'substrat'],
   ['graines', 'Graines', 'seedling', 'jardin', 'semences'],
@@ -397,15 +437,47 @@ export function analyserArticle(saisie: string): { nom: string; precision?: stri
 /** Ce qui décide de l’illustration et du rayon d’un article : choix explicite, sinon le produit. */
 export interface Habillage {
   produitId?: string | undefined;
+  /** Nom de l’article : sans produit, un mot connu du nom en donne l’icône et le rayon. */
+  nom?: string | undefined;
   icone?: string | undefined;
   rayon?: string | undefined;
 }
 
-/** Rayon d’un article : celui choisi, sinon celui du produit, sinon « Divers ». */
-export const rayonDe = (a: Habillage): string => a.rayon ?? produit(a.produitId)?.rayon ?? 'divers';
+const parMots = new Map<string, Produit | undefined>();
 
-/** Illustration d’un article : celle choisie, sinon celle du produit (ou `null` : initiales). */
-export const iconeDe = (a: Habillage): string | null => a.icone ?? produit(a.produitId)?.icone ?? null;
+/**
+ * Produit d’un nom libre d’après ses mots : « Luminaires SDB » → Luminaires, « Embout étagère » →
+ * Étagère (le nom ou synonyme reconnu le plus long l’emporte). Pluriels et accents tolérés.
+ */
+export function produitParMots(nom: string): Produit | undefined {
+  const cible = normaliser(nom);
+  if (parMots.has(cible)) return parMots.get(cible);
+  const mots = cible.split(' ').map(singulier);
+  let meilleur: Produit | undefined;
+  let longueur = 0;
+  for (const p of CATALOGUE)
+    for (const n of [p.nom, ...p.synonymes]) {
+      const termes = normaliser(n).split(' ').map(singulier);
+      const taille = termes.join(' ').length;
+      if (taille <= longueur) continue;
+      for (let i = 0; i + termes.length <= mots.length; i++)
+        if (termes.every((t, k) => t === mots[i + k])) {
+          meilleur = p;
+          longueur = taille;
+          break;
+        }
+    }
+  parMots.set(cible, meilleur);
+  return meilleur;
+}
+
+const produitDe = (a: Habillage) => produit(a.produitId) ?? (a.nom ? produitParMots(a.nom) : undefined);
+
+/** Rayon d’un article : celui choisi, sinon celui du produit (ou d’un mot du nom), sinon « Divers ». */
+export const rayonDe = (a: Habillage): string => a.rayon ?? produitDe(a)?.rayon ?? 'divers';
+
+/** Illustration d’un article : celle choisie, sinon celle du produit ou d’un mot du nom (`null` : initiales). */
+export const iconeDe = (a: Habillage): string | null => a.icone ?? produitDe(a)?.icone ?? null;
 
 /** Initiales d’un article sans icône (« Yaourts » → « Ya »). */
 export const initiales = (nom: string): string => nom.trim().slice(0, 2) || '?';

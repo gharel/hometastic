@@ -28,11 +28,11 @@ test('Liste : courses à tuiles, cocher, remettre, liste à cocher', async ({ pa
   await expect(aAcheter('Bananes')).toBeVisible();
 
   // Un article inconnu du catalogue reçoit une pastille et va en « Divers ».
-  await saisie.fill('Bougie anniversaire');
+  await saisie.fill('Objet mystère');
   await saisie.press('Enter');
-  await expect(aAcheter('Bougie anniversaire')).toHaveAccessibleName(/Divers/);
+  await expect(aAcheter('Objet mystère')).toHaveAccessibleName(/Divers/);
   // Une seule grille, rangée par rayon : bananes (fruits) avant lait (crèmerie) avant la bougie (divers).
-  await expect(page.locator('.tuile.sur-liste')).toHaveText([/Bananes/, /Lait/, /Bougie/]);
+  await expect(page.locator('.tuile.sur-liste')).toHaveText([/Bananes/, /Lait/, /Objet mystère/]);
 
   await aAcheter('Lait').click();
   const recent = page.locator('.tuile.recente[data-article="Lait"]');

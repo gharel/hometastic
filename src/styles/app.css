@@ -1291,3 +1291,19 @@ dialog .icone-choix {
   color: var(--primaire);
   cursor: pointer;
 }
+
+/* ---------- Initiales lisibles et tuiles d’une même rangée à la même hauteur (8 décembre) ---------- */
+.icone-actuelle > .monogramme {
+  border-radius: 50%;
+  background: var(--miel);
+  color: var(--sur-miel);
+  font-size: 16px;
+}
+/* La rangée prend la hauteur de sa plus haute tuile ; chaque tuile la remplit (carrée au minimum). */
+.tuiles > li {
+  display: flex;
+  flex-direction: column;
+}
+.tuiles > li > .tuile {
+  flex: 1 0 auto;
+}

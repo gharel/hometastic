@@ -84,3 +84,18 @@ describe('courses en cours et bilan', () => {
     expect(bilanRecent(liste({ dernieresCourses: { ...b, le: ilYa(13) } }), MAINTENANT)).toBeUndefined();
   });
 });
+
+describe('icône d’un nom libre', () => {
+  it('reprend le mot connu le plus long', async () => {
+    const { iconeDe, rayonDe, produitParMots } = await import('../../src/domaine/catalogue');
+    expect(iconeDe({ nom: 'Luminaires chambre' })).toBe('nid-luminaire');
+    expect(iconeDe({ nom: 'Luminaires SDB' })).toBe('nid-luminaire');
+    expect(iconeDe({ nom: 'Matelas' })).toBe('nid-matelas');
+    expect(iconeDe({ nom: 'Tableaux décoratifs' })).toBe('framed-picture');
+    expect(iconeDe({ nom: 'Embout étagère' })).toBe('nid-etagere');
+    expect(rayonDe({ nom: 'Embout étagère' })).toBe('meubles');
+    expect(produitParMots('Truc inconnu')).toBeUndefined();
+    // Un choix fait à la main reste prioritaire.
+    expect(iconeDe({ nom: 'Matelas', icone: 'bed' })).toBe('bed');
+  });
+});

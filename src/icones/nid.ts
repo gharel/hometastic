@@ -1,6 +1,6 @@
 /**
  * Illustrations propres à Hometastic, dessinées dans le style Fluent Emoji Flat (aplats, 32 × 32) pour les
- * objets sans emoji : quincaillerie, bricolage, ménage, hygiène et beauté. Même licence que le dépôt.
+ * objets sans emoji : quincaillerie, bricolage, ménage, hygiène et beauté, meubles et électroménager. Même licence que le dépôt.
  * Préfixe « nid- » ; elles rejoignent le sprite des illustrations Fluent (`installerSprite`).
  */
 
@@ -406,6 +406,103 @@ export const ICONES_NID: Record<string, string> = {
     `<path fill="${BOIS}" d="M12 6.5h8l-1 6 2 3-1.5 12.5h-7L11 15.5l2-3z"/>` +
     `<path fill="${BRUN}" d="M11.6 15h8.8v1.6h-8.8z"/>` +
     `<rect x="11" y="27.5" width="10" height="2.5" rx="1" fill="${BRUN}"/>`,
+  // Maison : meubles, électroménager, cuisine.
+  'nid-table':
+    `<rect x="3" y="10" width="26" height="4" rx="1.2" fill="${BOIS}"/>` +
+    `<rect x="3" y="10" width="26" height="1.6" rx=".8" fill="${SABLE}"/>` +
+    `<rect x="6" y="14" width="3" height="14" rx="1" fill="${BRUN}"/>` +
+    `<rect x="23" y="14" width="3" height="14" rx="1" fill="${BRUN}"/>` +
+    `<rect x="9" y="15" width="14" height="2" fill="${BRUN}" fill-opacity=".6"/>`,
+  'nid-frigo':
+    `<rect x="7" y="2.5" width="18" height="27" rx="2.5" fill="${BLANC}" ${CONTOUR}/>` +
+    `<path fill="${METAL}" d="M7.5 12h17v1.2h-17z"/>` +
+    `<rect x="9.5" y="5.5" width="1.8" height="4.5" rx=".9" fill="${METAL_FONCE}"/>` +
+    `<rect x="9.5" y="15.5" width="1.8" height="7" rx=".9" fill="${METAL_FONCE}"/>` +
+    `<rect x="11" y="29" width="2" height="1.5" fill="${METAL_FONCE}"/><rect x="19" y="29" width="2" height="1.5" fill="${METAL_FONCE}"/>`,
+  'nid-four':
+    `<rect x="3.5" y="5" width="25" height="23" rx="2.5" fill="${METAL_CLAIR}"/>` +
+    `<rect x="3.5" y="5" width="25" height="5" rx="2" fill="${METAL_MOYEN}"/>` +
+    `<g fill="${ARDOISE}"><circle cx="8" cy="7.5" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/></g>` +
+    `<rect x="19" y="6.6" width="6" height="1.8" rx=".5" fill="${VERT_FONCE}"/>` +
+    `<rect x="7" y="13" width="18" height="12" rx="1.5" fill="${NUIT}"/>` +
+    `<rect x="9" y="15" width="14" height="8" rx="1" fill="${ORANGE}" fill-opacity=".85"/>` +
+    `<rect x="8" y="11.2" width="16" height="1.3" rx=".65" fill="${METAL_FONCE}"/>`,
+  'nid-micro-ondes':
+    `<rect x="2.5" y="8" width="27" height="17" rx="2.5" fill="${METAL_CLAIR}"/>` +
+    `<rect x="5" y="10.5" width="17" height="12" rx="1.5" fill="${NUIT}"/>` +
+    `<rect x="7" y="12.5" width="13" height="8" rx="1" fill="${JAUNE}" fill-opacity=".75"/>` +
+    `<rect x="23.5" y="11" width="4" height="2.4" rx=".5" fill="${VERT_FONCE}"/>` +
+    `<g fill="${METAL_FONCE}"><circle cx="25.5" cy="16.5" r="1"/><circle cx="25.5" cy="19.5" r="1"/></g>` +
+    `<rect x="5" y="25" width="2.5" height="1.6" fill="${METAL_FONCE}"/><rect x="24.5" y="25" width="2.5" height="1.6" fill="${METAL_FONCE}"/>`,
+  'nid-lave-linge':
+    `<rect x="5" y="3" width="22" height="26" rx="2.5" fill="${BLANC}" ${CONTOUR}/>` +
+    `<path fill="${METAL}" d="M5.5 8.5h21v1h-21z"/>` +
+    `<rect x="7.5" y="5" width="5" height="2" rx=".6" fill="${METAL_MOYEN}"/>` +
+    `<circle cx="22.5" cy="6" r="1.3" fill="${ARDOISE}"/>` +
+    `<circle cx="16" cy="19" r="7.2" fill="${METAL}"/>` +
+    `<circle cx="16" cy="19" r="5.4" fill="${BLEU_CLAIR}"/>` +
+    `<path fill="${BLEU}" d="M10.8 20c1.6-1 3.4-1 5.2 0s3.6 1 5.2 0a5.4 5.4 0 0 1-10.4 0z"/>`,
+  'nid-luminaire':
+    `<path fill="${JAUNE}" fill-opacity=".3" d="M6 18.5h20l5 12H1z"/>` +
+    `<rect x="15.3" y="1" width="1.4" height="9" fill="${ARDOISE}"/>` +
+    `<path fill="${VERT_FONCE}" d="M16 8.5c-5.5 0-10 4.5-10.5 10h21C26 13 21.5 8.5 16 8.5z"/>` +
+    `<path fill="#fff" fill-opacity=".25" d="M9 16c.8-2.6 2.9-4.8 5.6-5.5l.4 1.2c-2.3.7-4 2.5-4.7 4.8z"/>` +
+    `<path fill="${JAUNE}" d="M11.5 18.5h9a4.5 4.5 0 0 1-9 0z"/>`,
+  'nid-lampe':
+    `<path fill="${MIEL}" d="M10.5 4h11l3.5 11H7z"/>` +
+    `<path fill="#fff" fill-opacity=".3" d="M11.6 5.5h2l-2.5 8h-2z"/>` +
+    `<rect x="15" y="15" width="2" height="9" fill="${BRUN}"/>` +
+    `<path fill="${BOIS}" d="M9.5 24.5h13a2 2 0 0 1 2 2V28h-17v-1.5a2 2 0 0 1 2-2z"/>`,
+  'nid-etagere':
+    `<rect x="4" y="3" width="2.4" height="26" rx="1" fill="${BRUN}"/>` +
+    `<rect x="25.6" y="3" width="2.4" height="26" rx="1" fill="${BRUN}"/>` +
+    `<g fill="${BOIS}"><rect x="4" y="9" width="24" height="2.4" rx=".8"/><rect x="4" y="17" width="24" height="2.4" rx=".8"/><rect x="4" y="25" width="24" height="2.4" rx=".8"/></g>` +
+    `<rect x="8" y="4" width="3" height="5" rx=".5" fill="${ROUGE}"/><rect x="11.5" y="5" width="3" height="4" rx=".5" fill="${BLEU}"/>` +
+    `<path fill="${VERT}" d="M19 14.5h5l-.7 2.5h-3.6z"/><path fill="${VERT_FONCE}" d="M21.5 15c-.5-2 .5-3.5 2-4-0 2-.6 3.2-2 4z"/>` +
+    `<rect x="8" y="21" width="9" height="4" rx=".8" fill="${MIEL}"/>`,
+  'nid-armoire':
+    `<rect x="5" y="2.5" width="22" height="25" rx="1.8" fill="${BOIS}"/>` +
+    `<path fill="${BRUN}" d="M15.4 3.5h1.2v23h-1.2z"/>` +
+    `<rect x="7.5" y="5" width="6.5" height="20" rx=".8" fill="${CARAMEL}"/><rect x="18" y="5" width="6.5" height="20" rx=".8" fill="${CARAMEL}"/>` +
+    `<g fill="${METAL}"><rect x="13" y="13" width="1.2" height="4" rx=".6"/><rect x="17.8" y="13" width="1.2" height="4" rx=".6"/></g>` +
+    `<rect x="6.5" y="27.5" width="2.5" height="2" fill="${BRUN}"/><rect x="23" y="27.5" width="2.5" height="2" fill="${BRUN}"/>`,
+  'nid-commode':
+    `<rect x="3.5" y="7" width="25" height="19" rx="1.8" fill="${BOIS}"/>` +
+    `<g fill="${CARAMEL}"><rect x="5.5" y="9" width="21" height="4.6" rx=".8"/><rect x="5.5" y="14.4" width="21" height="4.6" rx=".8"/><rect x="5.5" y="19.8" width="21" height="4.6" rx=".8"/></g>` +
+    `<g fill="${METAL}"><rect x="14" y="10.6" width="4" height="1.4" rx=".7"/><rect x="14" y="16" width="4" height="1.4" rx=".7"/><rect x="14" y="21.4" width="4" height="1.4" rx=".7"/></g>` +
+    `<rect x="5" y="26" width="2.5" height="2.5" fill="${BRUN}"/><rect x="24.5" y="26" width="2.5" height="2.5" fill="${BRUN}"/>`,
+  'nid-tapis':
+    `<path fill="${ROUGE_FONCE}" d="M4 9h24l-2 15H2z"/>` +
+    `<path fill="${MIEL}" d="M6.5 11.5h18.8l-1.5 10H5z"/>` +
+    `<path fill="${ROUGE_FONCE}" d="M15.2 13.5l3 3-3 3-3-3z"/>` +
+    `<g stroke="${CREME}" stroke-width="1" stroke-linecap="round"><path d="M2.5 26v2M5.5 26v2M8.5 26v2M11.5 26v2M14.5 26v2M17.5 26v2M20.5 26v2M23.5 26v2"/></g>`,
+  'nid-rideaux':
+    `<rect x="2" y="3" width="28" height="2" rx="1" fill="${BRUN}"/>` +
+    `<rect x="10" y="6" width="12" height="20" fill="${BLEU_CLAIR}"/>` +
+    `<path fill="${VIOLET}" d="M3 5h8c0 6-1 9 1 14l-3 9H3z"/>` +
+    `<path fill="${VIOLET}" d="M29 5h-8c0 6 1 9-1 14l3 9h6z"/>` +
+    `<path fill="#fff" fill-opacity=".2" d="M5.5 6h1.5v21H5.5zm19.5 0h1.5v21H25z"/>`,
+  'nid-casserole':
+    `<rect x="7" y="9.5" width="15" height="2.2" rx="1.1" fill="${METAL_FONCE}"/>` +
+    `<path fill="${METAL}" d="M5 12h19v11a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/>` +
+    `<path fill="#fff" fill-opacity=".35" d="M7 14h2v10H7z"/>` +
+    `<rect x="23" y="14" width="8" height="3" rx="1.5" fill="${NUIT}"/>`,
+  'nid-assiette':
+    `<ellipse cx="16" cy="17" rx="14" ry="9.5" fill="${BLANC}" ${CONTOUR}/>` +
+    `<ellipse cx="16" cy="17" rx="9" ry="5.8" fill="#fff" stroke="${METAL_CLAIR}" stroke-width="1"/>` +
+    `<path fill="none" stroke="${BLEU}" stroke-width="1" d="M4.5 15.5c3-6 20-6 23 0"/>`,
+  'nid-aspirateur':
+    `<path fill="none" stroke="${ARDOISE}" stroke-width="2" stroke-linecap="round" d="M10 18C9 9 18 4 22 9"/>` +
+    `<rect x="21" y="5" width="2.4" height="20" rx="1.2" transform="rotate(20 22 15)" fill="${METAL_FONCE}"/>` +
+    `<path fill="${NUIT}" d="M22 25h8v3h-8z"/>` +
+    `<rect x="3" y="17" width="13" height="9" rx="4.5" fill="${ROUGE}"/>` +
+    `<circle cx="6.5" cy="26.5" r="2" fill="${NUIT}"/><circle cx="13" cy="26.5" r="2" fill="${NUIT}"/>` +
+    `<rect x="5.5" y="19" width="5" height="2" rx="1" fill="#fff" fill-opacity=".4"/>`,
+  'nid-matelas':
+    `<path fill="${METAL}" d="M3 15h26v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>` +
+    `<rect x="3" y="10" width="26" height="9" rx="2.5" fill="${BLANC}" ${CONTOUR}/>` +
+    `<g fill="${METAL}"><circle cx="9" cy="14.5" r=".9"/><circle cx="16" cy="14.5" r=".9"/><circle cx="23" cy="14.5" r=".9"/></g>` +
+    `<path fill="none" stroke="${BLEU_CLAIR}" stroke-width="1" d="M3.5 21h25"/>`,
 };
 
 /** Toutes les illustrations propres à Hometastic (nom, corps SVG), pour la galerie et les tests. */
