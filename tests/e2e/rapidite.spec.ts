@@ -216,7 +216,7 @@ test('Nouvelle tâche : raccourcis, saisie rapide, plus d’options et étapes',
 
   await ouvrirAjout(page, 'Tâche');
   await feuille.getByLabel('Quoi').fill('RDV garage vendredi à 14h @Hélène');
-  await expect(feuille.getByText(/Compris\s:\svendredi\s.*14\sh\s00\s·\spour\sHélène/)).toBeVisible();
+  await expect(feuille.getByText(/Compris\s:\svendredi\s.*14h00\s·\spour\sHélène/)).toBeVisible();
   await plusDOptions(page);
   for (const etape of ['Appeler le garage', 'Déposer la voiture']) {
     await feuille.getByLabel('Nouvelle étape').fill(etape);
@@ -299,5 +299,5 @@ test('heure d’une tâche : 8 h, 13 h, 17 h d’un geste, sinon minutes de 5 en
   await expect(page.getByRole('button', { name: '17 h' })).toHaveAttribute('aria-pressed', 'false');
   await enregistrer(page);
   await aller(page, 'À faire');
-  await expect(page.getByText(/17\sh\s45/).first()).toBeVisible();
+  await expect(page.getByText(/17h45/).first()).toBeVisible();
 });
