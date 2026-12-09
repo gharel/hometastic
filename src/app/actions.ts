@@ -247,7 +247,13 @@ export async function supprimerArticle(article: Article) {
   await depot().supprimer('articles', article.id);
   const tache = article.tacheId ? taches.value.find((t) => t.id === article.tacheId) : undefined;
   if (tache && !tache.faite) await depot().supprimer('taches', tache.id);
-  annoncer(`${article.nom} retiré`);
+  annoncer(`${article.nom} retiré`, {
+    libelle: 'Annuler',
+    faire: async () => {
+      await depot().mettre('articles', article);
+      if (tache && !tache.faite) await depot().mettre('taches', tache);
+    },
+  });
 }
 
 // ---------- Liste « À voir » ----------

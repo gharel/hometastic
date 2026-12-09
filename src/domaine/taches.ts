@@ -1,4 +1,5 @@
 import { ajouterJours, ecartJours } from './dates';
+import { echeanceEffective } from './recurrence';
 import type { Article, Assignation, CategorieSortie, Fiche, Projet, Tache } from './types';
 
 export type Groupe = 'retard' | 'aujourdhui' | 'semaine' | 'mois' | 'plusTard' | 'sansDate';
@@ -34,8 +35,9 @@ export function kmRestants(tache: Tache, kmFiche: number | undefined): number | 
 export function groupeDe(tache: Tache, aujourdhui: string, kmFiche?: number): Groupe {
   const km = kmRestants(tache, kmFiche);
   if (km !== undefined && km <= 0) return 'retard';
-  if (tache.echeance) {
-    const ecart = ecartJours(aujourdhui, tache.echeance);
+  const echeance = echeanceEffective(tache, aujourdhui);
+  if (echeance) {
+    const ecart = ecartJours(aujourdhui, echeance);
     if (ecart < 0) return 'retard';
     if (ecart === 0) return 'aujourdhui';
     if (ecart <= 7 || (km !== undefined && km <= 1000)) return 'semaine';

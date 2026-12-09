@@ -53,6 +53,8 @@ import { modelePour } from '../domaine/modeles';
 import { formatMontant, lireMontant } from '../domaine/montants';
 import { CATEGORIES_SORTIE, dateAchatBillets } from '../domaine/sorties';
 import { LIBELLES_REPORT, dateDeReport, formatJour, type Report } from '../domaine/dates';
+import { decrireRecurrence } from '../domaine/recurrence';
+import { ChoixRepetition } from './repetition';
 import { analyserTache, saisieComprise } from '../domaine/saisie-tache';
 import { LIBELLES_TRI_ARTICLES, LIBELLES_TRI_TACHES, type TriArticles, type TriTaches } from '../domaine/tri';
 import { RAYONS, iconeDe, normaliser, produit, rayonDe, trouverProduit } from '../domaine/catalogue';
@@ -139,13 +141,6 @@ function Boutons({ supprimer }: { supprimer?: (() => void) | undefined }) {
 const confirmer = (question: string) => window.confirm(question);
 
 // ---------- Tâche ----------
-type TypeRecurrence = 'aucune' | 'jour' | 'semaine' | 'mois' | 'an' | 'apres' | 'km';
-
-function versTypeRecurrence(r: Recurrence | undefined): TypeRecurrence {
-  if (!r) return 'aucune';
-  if (r.type === 'calendaire') return r.unite;
-  return r.type === 'apres' ? 'apres' : 'km';
-}
 
 const HEURES_RAPIDES = ['08:00', '13:00', '17:00'];
 const deux = (n: number) => String(n).padStart(2, '0');
@@ -219,12 +214,9 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   const [heure, setHeure] = useState(base.heure ?? '');
   const [assignation, setAssignation] = useState<Assignation>(base.assignation);
   const [assignationChoisie, setAssignationChoisie] = useState(false);
-  const [typeRec, setTypeRec] = useState<TypeRecurrence>(versTypeRecurrence(base.recurrence));
-  const r = base.recurrence;
-  const [intervalle, setIntervalle] = useState(String(r?.type === 'calendaire' ? r.intervalle : 1));
-  const [jours, setJours] = useState(String(r?.type === 'apres' ? r.jours : 30));
-  const [km, setKm] = useState(String(r?.type === 'kilometrage' ? r.km : 15000));
-  const [ouMois, setOuMois] = useState(String(r?.type === 'kilometrage' ? (r.ouMois ?? '') : 12));
+  const [recurrenceChoisie, setRecurrenceChoisie] = useState<Recurrence | undefined>(base.recurrence);
+  // Tant qu’on n’a pas touché « Répéter », la saisie rapide (« tous les lundis ») peut le remplir.
+  const [repetitionTouchee, setRepetitionTouchee] = useState(!!tache);
   const [echeanceKm, setEcheanceKm] = useState(base.echeanceKm === undefined ? '' : String(base.echeanceKm));
   const [rattache, setRattache] = useState(
     base.ficheId ? `f:${base.ficheId}` : base.projetId ? `p:${base.projetId}` : '',
@@ -244,7 +236,6 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   const avecOptions = !!(
     base.ficheId ||
     base.projetId ||
-    base.recurrence ||
     base.echeanceKm !== undefined ||
     base.sousTaches?.length ||
     base.duree !== undefined ||
@@ -253,6 +244,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
     base.sante
   );
 
+  const repetition = repetitionTouchee ? recurrenceChoisie : (comprise?.recurrence ?? recurrenceChoisie);
   const ficheChoisie = rattache.startsWith('f:')
     ? fiches.value.find((f) => `f:${f.id}` === rattache)
     : undefined;
@@ -285,16 +277,8 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
     e.preventDefault();
     const titreFinal = (comprise?.titre || titre).trim();
     if (!titreFinal) return;
-    let recurrence: Recurrence | undefined;
-    if (typeRec === 'apres') recurrence = { type: 'apres', jours: lireEntier(jours) || 30 };
-    else if (typeRec === 'km' && vehicule)
-      recurrence = {
-        type: 'kilometrage',
-        km: lireEntier(km) || 15000,
-        ouMois: lireEntier(ouMois) || undefined,
-      };
-    else if (typeRec !== 'aucune' && typeRec !== 'km')
-      recurrence = { type: 'calendaire', unite: typeRec, intervalle: lireEntier(intervalle) || 1 };
+    let recurrence = repetition;
+    if (recurrence?.type === 'kilometrage' && !vehicule) recurrence = undefined;
     let date = echeance || comprise?.echeance || undefined;
     if (!date && recurrence && recurrence.type !== 'kilometrage') date = auj;
     const heureFinale = heure || comprise?.heure || '';
@@ -348,6 +332,8 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
                 comprise.echeance && formatJour(comprise.echeance, auj),
                 comprise.heure && comprise.heure.replace(':', ' h '),
                 comprise.assignation && `pour ${nomPour(comprise.assignation) ?? ''}`,
+                comprise.recurrence &&
+                  decrireRecurrence(comprise.recurrence, comprise.echeance).toLowerCase(),
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -380,6 +366,15 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
           ))}
         </div>
         <ChoixHeure valeur={heure} changer={setHeure} />
+        <ChoixRepetition
+          valeur={repetition}
+          changer={(v) => {
+            setRecurrenceChoisie(v);
+            setRepetitionTouchee(true);
+          }}
+          echeance={echeance || comprise?.echeance || auj}
+          vehicule={vehicule}
+        />
         <Choix
           nom="tache-pour"
           legende="Pour"
@@ -426,66 +421,6 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
                 )}
               </select>
             </Champ>
-            <Champ id="tache-repeter" libelle="Répéter">
-              <select
-                id="tache-repeter"
-                class="champ"
-                value={typeRec}
-                onChange={(e) => setTypeRec(e.currentTarget.value as TypeRecurrence)}
-              >
-                <option value="aucune">Jamais</option>
-                <option value="jour">Tous les jours</option>
-                <option value="semaine">Toutes les semaines</option>
-                <option value="mois">Tous les mois</option>
-                <option value="an">Tous les ans</option>
-                <option value="apres">Un certain temps après la dernière fois</option>
-                {vehicule && <option value="km">Au kilométrage</option>}
-              </select>
-            </Champ>
-            {['jour', 'semaine', 'mois', 'an'].includes(typeRec) && (
-              <Champ id="tache-intervalle" libelle="Tous les combien">
-                <input
-                  id="tache-intervalle"
-                  class="champ"
-                  inputMode="numeric"
-                  value={intervalle}
-                  onInput={(e) => setIntervalle(e.currentTarget.value)}
-                />
-              </Champ>
-            )}
-            {typeRec === 'apres' && (
-              <Champ id="tache-jours" libelle="Nombre de jours après la dernière fois">
-                <input
-                  id="tache-jours"
-                  class="champ"
-                  inputMode="numeric"
-                  value={jours}
-                  onInput={(e) => setJours(e.currentTarget.value)}
-                />
-              </Champ>
-            )}
-            {typeRec === 'km' && vehicule && (
-              <div class="ligne-champs">
-                <Champ id="tache-km" libelle="Tous les (km)">
-                  <input
-                    id="tache-km"
-                    class="champ"
-                    inputMode="numeric"
-                    value={km}
-                    onInput={(e) => setKm(e.currentTarget.value)}
-                  />
-                </Champ>
-                <Champ id="tache-mois" libelle="Ou tous les (mois)">
-                  <input
-                    id="tache-mois"
-                    class="champ"
-                    inputMode="numeric"
-                    value={ouMois}
-                    onInput={(e) => setOuMois(e.currentTarget.value)}
-                  />
-                </Champ>
-              </div>
-            )}
             {vehicule && (
               <Champ id="tache-echeance-km" libelle="À faire à (km), facultatif">
                 <input

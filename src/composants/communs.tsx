@@ -4,9 +4,14 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { basculerTache, reporterTache } from '../app/actions';
 import { aujourdhui, devise, fermer, kmParFiche, membres, nomRattachement, ouvrir } from '../app/etat';
 import { Icone, type NomIcone } from '../app/icones';
-import { LIBELLES_REPORT, quand, type Report } from '../domaine/dates';
+import { LIBELLES_REPORT, formatCourt, quand, type Report } from '../domaine/dates';
 import { formatMontant } from '../domaine/montants';
-import { decrireRecurrence } from '../domaine/recurrence';
+import {
+  avancementFrequence,
+  decrireRecurrence,
+  echeanceEffective,
+  terminerTache,
+} from '../domaine/recurrence';
 import { avancementEtapes, kmRestants } from '../domaine/taches';
 import type { Assignation, Tache } from '../domaine/types';
 
@@ -109,10 +114,11 @@ export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; a
     tache.faite ? undefined : () => setReports(true),
   );
   const details: ComponentChildren[] = [];
-  if (tache.echeance) {
-    const texte = quand(tache.echeance, auj);
+  const echeance = echeanceEffective(tache, auj);
+  if (echeance) {
+    const texte = quand(echeance, auj);
     details.push(
-      <span class={tache.echeance < auj && !tache.faite ? 'retard' : undefined}>
+      <span class={echeance < auj && !tache.faite ? 'retard' : undefined}>
         {texte}
         {tache.heure ? ` à ${tache.heure.replace(':', ' h ')}` : ''}
       </span>,
@@ -130,7 +136,7 @@ export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; a
     details.push(
       <span>
         <Icone nom="repeter" />
-        {decrireRecurrence(tache.recurrence)}
+        {decrireRecurrence(tache.recurrence, tache.echeance)}
       </span>,
     );
   if (tache.montant !== undefined) details.push(<span>{formatMontant(tache.montant, devise.value)}</span>);
@@ -143,6 +149,20 @@ export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; a
         Santé chiffrée
       </span>,
     );
+  const frequence = avancementFrequence(tache, auj);
+  if (frequence)
+    details.push(
+      <span>{`${frequence.faites} sur ${frequence.fois} ${frequence.par === 'semaine' ? 'cette semaine' : 'ce mois-ci'}`}</span>,
+    );
+  // Ce que fera le glisser vers la droite d’une tâche répétée : « prochaine le 11 déc. ».
+  let detailTerminer: string | undefined;
+  if (tache.recurrence && !tache.faite && decalage > 0) {
+    if (frequence) detailTerminer = `${Math.min(frequence.faites + 1, frequence.fois)} sur ${frequence.fois}`;
+    else {
+      const suite = terminerTache(tache, auj).echeance;
+      if (suite) detailTerminer = `prochaine le ${formatCourt(suite, auj)}`;
+    }
+  }
   const etapes = avancementEtapes(tache);
   if (etapes) details.push(<span>{`${etapes.faites} sur ${etapes.total} étapes`}</span>);
   if (tache.faite)
@@ -155,6 +175,11 @@ export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; a
       style={decalage ? { transform: `translateX(${decalage}px)` } : undefined}
       {...gestes}
     >
+      <IndiceGlisser
+        decalage={decalage}
+        droite={{ icone: 'valider', libelle: 'Terminer', detail: detailTerminer }}
+        gauche={{ icone: 'calendrier', libelle: 'Reporter' }}
+      />
       <button
         class="case"
         type="button"
@@ -231,13 +256,54 @@ export function ListeTaches({
 }
 
 const SEUIL_GLISSER = 80;
+const GLISSER_MAX = 150;
+
+export interface SensGlisser {
+  icone: NomIcone;
+  libelle: string;
+  /** Deuxième ligne courte : « prochaine le 11 déc. ». */
+  detail?: string | undefined;
+}
+
+/**
+ * Ce que fera le geste, dans l’espace que la ligne dévoile en glissant (spec 012) : icône et verbe,
+ * en couleur pleine et icône grossie une fois le seuil passé (relâcher agit). Décoratif : les boutons
+ * restent pour le clavier et les lecteurs d’écran.
+ */
+export function IndiceGlisser({
+  decalage,
+  droite,
+  gauche,
+}: {
+  decalage: number;
+  droite?: SensGlisser | undefined;
+  gauche?: SensGlisser | undefined;
+}) {
+  const sens = decalage > 0 ? droite : decalage < 0 ? gauche : undefined;
+  if (!sens) return null;
+  const pret = Math.abs(decalage) >= SEUIL_GLISSER;
+  return (
+    <span
+      class={`indice-glisser${pret ? ' pret' : ''}`}
+      data-sens={decalage > 0 ? 'droite' : 'gauche'}
+      style={{ width: `${Math.abs(decalage)}px` }}
+      aria-hidden="true"
+    >
+      <Icone nom={sens.icone} />
+      <span class="indice-texte">
+        {sens.libelle}
+        {pret && sens.detail && <small>{sens.detail}</small>}
+      </span>
+    </span>
+  );
+}
 
 /**
  * Glisser une ligne au doigt (ou à la souris) : vers la droite au-delà du seuil, `droite` ; vers la
  * gauche, `gauche`. Le défilement vertical reste au navigateur (`touch-action: pan-y`) ; le clic qui
  * suit un glissement est ignoré.
  */
-function useGlisser(droite?: () => void, gauche?: () => void) {
+export function useGlisser(droite?: () => void, gauche?: () => void) {
   const [decalage, setDecalage] = useState(0);
   const depart = useRef<{ x: number; y: number; glisse: boolean } | undefined>(undefined);
   const ignorerClic = useRef(false);
@@ -275,7 +341,7 @@ function useGlisser(droite?: () => void, gauche?: () => void) {
               }
               return;
             }
-            setDecalage(Math.max(gauche ? -120 : 0, Math.min(droite ? 120 : 0, dx)));
+            setDecalage(Math.max(gauche ? -GLISSER_MAX : 0, Math.min(droite ? GLISSER_MAX : 0, dx)));
           },
           onPointerUp: (e: PointerEvent) => {
             const d = depart.current;

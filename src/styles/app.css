@@ -1142,6 +1142,65 @@ dialog .icone-choix {
 .tache[data-sens='gauche'] {
   background: var(--warning-soft);
 }
+/* Ce que fera le geste, dans l’espace dévoilé (spec 012). */
+.indice-glisser {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  padding: 4px 6px;
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  pointer-events: none;
+}
+.indice-glisser[data-sens='droite'] {
+  right: calc(100% + 4px);
+  background: var(--success-soft);
+  color: var(--success);
+}
+.indice-glisser[data-sens='gauche'] {
+  left: calc(100% + 4px);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.indice-glisser svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  transition: transform 0.15s var(--ease);
+}
+.indice-glisser.pret svg {
+  transform: scale(1.25);
+}
+.indice-glisser.pret[data-sens='droite'] {
+  background: var(--success);
+  color: var(--background);
+}
+.indice-glisser.pret[data-sens='gauche'] {
+  background: var(--warning);
+  color: var(--background);
+}
+.indice-texte {
+  display: grid;
+  min-width: 68px;
+}
+.indice-texte small {
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .indice-glisser svg {
+    transition: none;
+  }
+}
 .reports {
   grid-column: 1 / -1;
   display: flex;
@@ -1468,4 +1527,36 @@ input.champ[type='time']::-webkit-date-and-time-value {
 }
 .heure-selects + .raccourcis-date {
   margin-top: 2px;
+}
+
+/* Répéter (spec 012) */
+.repetition {
+  display: grid;
+  gap: 10px;
+}
+.repetition .aide {
+  margin: -2px 0 0;
+}
+.jours-semaine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jours-semaine .pilule {
+  min-width: 52px;
+  justify-content: center;
+  text-transform: capitalize;
+}
+.ligne-choix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ligne-choix .champ {
+  width: auto;
+  flex: 1 1 7rem;
+}
+.ligne-choix input.champ {
+  flex: 0 1 5rem;
 }

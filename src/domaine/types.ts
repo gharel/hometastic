@@ -93,8 +93,20 @@ export type EtatBillet = 'aucun' | 'a-acheter' | 'achete';
 // ---------- Tâche ----------
 export type UniteCalendaire = 'jour' | 'semaine' | 'mois' | 'an';
 
+/**
+ * Récurrence d’une tâche (spec 012). Calendaire : `jours` (0 = dimanche … 6 = samedi) pour certains
+ * jours de la semaine (jours ouvrés = 1 à 5) ; `rang` pour « le 2e mardi » du mois (5 = le dernier).
+ * Fréquence : X fois par semaine ou par mois, quand on veut.
+ */
 export type Recurrence =
-  | { type: 'calendaire'; unite: UniteCalendaire; intervalle: number }
+  | {
+      type: 'calendaire';
+      unite: UniteCalendaire;
+      intervalle: number;
+      jours?: number[] | undefined;
+      rang?: number | undefined;
+    }
+  | { type: 'frequence'; fois: number; par: 'semaine' | 'mois' }
   | { type: 'apres'; jours: number }
   | { type: 'kilometrage'; km: number; ouMois?: number | undefined };
 

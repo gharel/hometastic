@@ -11,11 +11,16 @@ import {
   versIso,
 } from '../../src/domaine/dates';
 import {
+  avancementFrequence,
   decrireRecurrence,
+  echeanceEffective,
+  jourDeRang,
   prochaineEcheance,
+  rangDuJour,
   rouvrirTache,
   terminerTache,
 } from '../../src/domaine/recurrence';
+import { groupeDe } from '../../src/domaine/taches';
 import type { Recurrence, Tache } from '../../src/domaine/types';
 
 const dateArb = fc
@@ -78,13 +83,31 @@ describe('récurrences', () => {
       intervalle: fc.integer({ min: 1, max: 12 }),
     }),
     fc.record({ type: fc.constant('apres' as const), jours: fc.integer({ min: 1, max: 400 }) }),
+    fc.record({
+      type: fc.constant('calendaire' as const),
+      unite: fc.constant('semaine' as const),
+      intervalle: fc.integer({ min: 1, max: 4 }),
+      jours: fc.uniqueArray(fc.integer({ min: 0, max: 6 }), { minLength: 1, maxLength: 7 }),
+    }),
+    fc.record({
+      type: fc.constant('calendaire' as const),
+      unite: fc.constant('mois' as const),
+      intervalle: fc.integer({ min: 1, max: 6 }),
+      rang: fc.integer({ min: 1, max: 5 }),
+    }),
+    fc.record({
+      type: fc.constant('frequence' as const),
+      fois: fc.integer({ min: 1, max: 7 }),
+      par: fc.constantFrom('semaine' as const, 'mois' as const),
+    }),
   );
 
   it('la prochaine échéance tombe toujours après le passage', () => {
     fc.assert(
       fc.property(recurrenceArb, dateArb, dateArb, (r, prevue, faite) => {
         const { echeance } = prochaineEcheance(r, prevue, faite);
-        expect(echeance && echeance > faite).toBe(true);
+        // « X fois quand on veut » : la fin de la période peut être le jour même (dimanche).
+        expect(echeance && (r.type === 'frequence' ? echeance >= faite : echeance > faite)).toBe(true);
       }),
     );
   });
@@ -135,5 +158,74 @@ describe('récurrences', () => {
     expect(decrireRecurrence({ type: 'kilometrage', km: 15000, ouMois: 12 })).toBe(
       'Tous les 15 000 km ou 12 mois',
     );
+  });
+});
+
+describe('récurrences courantes (spec 012)', () => {
+  const tache = (recurrence: Recurrence, echeance: string): Tache => ({
+    id: 't1',
+    titre: 'Essai',
+    assignation: 'nous',
+    creeeLe: '2026-12-01',
+    historique: [],
+    recurrence,
+    echeance,
+  });
+
+  it('jours fixes : le prochain jour coché, une semaine sur N', () => {
+    const lmv: Recurrence = { type: 'calendaire', unite: 'semaine', intervalle: 1, jours: [1, 3, 5] };
+    // Mercredi 9 déc. 2026 → vendredi 11 → lundi 14.
+    expect(prochaineEcheance(lmv, '2026-12-09', '2026-12-09').echeance).toBe('2026-12-11');
+    expect(prochaineEcheance(lmv, '2026-12-11', '2026-12-11').echeance).toBe('2026-12-14');
+    const deuxSemaines: Recurrence = { ...lmv, intervalle: 2 };
+    expect(prochaineEcheance(deuxSemaines, '2026-12-11', '2026-12-11').echeance).toBe('2026-12-21');
+    expect(decrireRecurrence(lmv)).toBe('Lun, mer, ven');
+  });
+
+  it('jours ouvrés : vendredi → lundi, périodes passées sautées', () => {
+    const ouvres: Recurrence = {
+      type: 'calendaire',
+      unite: 'semaine',
+      intervalle: 1,
+      jours: [1, 2, 3, 4, 5],
+    };
+    expect(prochaineEcheance(ouvres, '2026-12-11', '2026-12-11').echeance).toBe('2026-12-14');
+    expect(prochaineEcheance(ouvres, '2026-12-01', '2026-12-12').echeance).toBe('2026-12-14');
+    expect(decrireRecurrence(ouvres)).toBe('Jours ouvrés');
+  });
+
+  it('un jour sur deux, le 31 en fin de mois', () => {
+    const deux: Recurrence = { type: 'calendaire', unite: 'jour', intervalle: 2 };
+    expect(prochaineEcheance(deux, '2026-12-09', '2026-12-09').echeance).toBe('2026-12-11');
+    expect(decrireRecurrence(deux)).toBe('Un jour sur deux');
+    const mois: Recurrence = { type: 'calendaire', unite: 'mois', intervalle: 1 };
+    expect(prochaineEcheance(mois, '2027-01-31', '2027-01-31').echeance).toBe('2027-02-28');
+  });
+
+  it('le 2e mardi et le dernier vendredi du mois', () => {
+    expect(rangDuJour('2026-12-08')).toBe(2);
+    const deuxiemeMardi: Recurrence = { type: 'calendaire', unite: 'mois', intervalle: 1, rang: 2 };
+    expect(prochaineEcheance(deuxiemeMardi, '2026-12-08', '2026-12-08').echeance).toBe('2027-01-12');
+    expect(decrireRecurrence(deuxiemeMardi, '2026-12-08')).toBe('Le 2e mardi du mois');
+    expect(rangDuJour('2026-12-25')).toBe(5);
+    const dernierVendredi: Recurrence = { type: 'calendaire', unite: 'mois', intervalle: 1, rang: 5 };
+    expect(prochaineEcheance(dernierVendredi, '2026-12-25', '2026-12-25').echeance).toBe('2027-01-29');
+    expect(jourDeRang('2027-02-01', 5, 5)).toBe('2027-02-26');
+  });
+
+  it('3 fois par semaine quand on veut : compteur, retour la semaine suivante, période ratée', () => {
+    const r: Recurrence = { type: 'frequence', fois: 3, par: 'semaine' };
+    let t = tache(r, '2026-12-13');
+    t = terminerTache(t, '2026-12-08');
+    expect(t.echeance).toBe('2026-12-13');
+    expect(avancementFrequence(t, '2026-12-09')).toEqual({ faites: 1, fois: 3, par: 'semaine' });
+    t = terminerTache(terminerTache(t, '2026-12-09'), '2026-12-10');
+    expect(t.echeance).toBe('2026-12-20');
+    expect(avancementFrequence(t, '2026-12-15')?.faites).toBe(0);
+    expect(decrireRecurrence(r)).toBe('3 fois par semaine');
+    // Semaine ratée : pas de retard, l’échéance devient la fin de la semaine en cours.
+    const ratee = tache(r, '2026-12-13');
+    expect(echeanceEffective(ratee, '2026-12-16')).toBe('2026-12-20');
+    expect(groupeDe(ratee, '2026-12-16')).toBe('semaine');
   });
 });

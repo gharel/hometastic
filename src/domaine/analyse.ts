@@ -138,8 +138,11 @@ export function frequenceMensuelle(r: Recurrence): number {
   switch (r.type) {
     case 'calendaire': {
       const parUnite = { jour: 30, semaine: 4.3, mois: 1, an: 1 / 12 }[r.unite];
-      return parUnite / Math.max(1, r.intervalle);
+      const parSemaine = r.unite === 'semaine' && r.jours?.length ? r.jours.length : 1;
+      return (parUnite * parSemaine) / Math.max(1, r.intervalle);
     }
+    case 'frequence':
+      return r.par === 'semaine' ? r.fois * 4.3 : r.fois;
     case 'apres':
       return 30 / Math.max(1, r.jours);
     case 'kilometrage':

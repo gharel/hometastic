@@ -9,6 +9,7 @@ import {
   marquerIntrouvable,
   quitterCourses,
   restaurerArticle,
+  supprimerArticle,
   terminerCourses,
   deplacerArticle,
   toutDecocher,
@@ -22,8 +23,10 @@ import {
   BlocTete,
   BoutonModifier,
   CommandesReorg,
+  IndiceGlisser,
   Menu,
   Vide,
+  useGlisser,
   useReorganisation,
   type ElementMenu,
 } from '../composants/communs';
@@ -568,31 +571,46 @@ function VueChecklist({
         ) : (
           <ul class="taches">
             {tries.map((a) => (
-              <li key={a.id} class={`tache${a.coche ? ' faite' : ''}`}>
-                <button
-                  type="button"
-                  class="case"
-                  aria-pressed={a.coche ? 'true' : 'false'}
-                  aria-label={`${a.coche ? 'Décocher' : 'Cocher'}\u00a0: ${a.nom}`}
-                  onClick={() => void (a.coche ? decocherArticle(a) : cocherArticle(a))}
-                >
-                  <Icone nom="valider" />
-                </button>
-                <button
-                  type="button"
-                  class="tache-corps"
-                  onClick={() => ouvrir({ type: 'article', article: a })}
-                >
-                  <span class="tache-titre">{a.nom}</span>
-                  {a.precision && <span class="tache-meta">{a.precision}</span>}
-                </button>
-                <BoutonModifier nom={a.nom} onClick={() => ouvrir({ type: 'article', article: a })} />
-              </li>
+              <LigneACocher key={a.id} article={a} />
             ))}
           </ul>
         )}
       </section>
     </>
+  );
+}
+
+/** Élément d’une liste à cocher : glisser à droite pour cocher, à gauche pour retirer (spec 012). */
+function LigneACocher({ article: a }: { article: Article }) {
+  const basculer = () => void (a.coche ? decocherArticle(a) : cocherArticle(a));
+  const { decalage, gestes } = useGlisser(basculer, () => void supprimerArticle(a));
+  return (
+    <li
+      class={`tache${a.coche ? ' faite' : ''}${decalage ? ' glisse' : ''}`}
+      data-sens={decalage > 0 ? 'droite' : decalage < 0 ? 'gauche' : undefined}
+      style={decalage ? { transform: `translateX(${decalage}px)` } : undefined}
+      {...gestes}
+    >
+      <IndiceGlisser
+        decalage={decalage}
+        droite={{ icone: a.coche ? 'repeter' : 'valider', libelle: a.coche ? 'Décocher' : 'Cocher' }}
+        gauche={{ icone: 'corbeille', libelle: 'Retirer' }}
+      />
+      <button
+        type="button"
+        class="case"
+        aria-pressed={a.coche ? 'true' : 'false'}
+        aria-label={`${a.coche ? 'Décocher' : 'Cocher'}\u00a0: ${a.nom}`}
+        onClick={basculer}
+      >
+        <Icone nom="valider" />
+      </button>
+      <button type="button" class="tache-corps" onClick={() => ouvrir({ type: 'article', article: a })}>
+        <span class="tache-titre">{a.nom}</span>
+        {a.precision && <span class="tache-meta">{a.precision}</span>}
+      </button>
+      <BoutonModifier nom={a.nom} onClick={() => ouvrir({ type: 'article', article: a })} />
+    </li>
   );
 }
 

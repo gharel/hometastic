@@ -160,3 +160,58 @@ describe('préparatifs d’un voyage', () => {
     expect(p.every((t) => t.echeance === undefined)).toBe(true);
   });
 });
+
+describe('saisie rapide : récurrences (spec 012)', () => {
+  // AUJ = mercredi 2 décembre 2026.
+  const lire = (texte: string) => analyserTache(texte, AUJ, MEMBRES);
+
+  it('tous les jours, un jour sur deux, en semaine', () => {
+    expect(lire('Arroser les tomates tous les jours')).toEqual({
+      titre: 'Arroser les tomates',
+      recurrence: { type: 'calendaire', unite: 'jour', intervalle: 1 },
+      echeance: AUJ,
+    });
+    expect(lire('Nourrir les poules un jour sur deux').recurrence).toEqual({
+      type: 'calendaire',
+      unite: 'jour',
+      intervalle: 2,
+    });
+    expect(lire('Vider le lave-vaisselle tous les 2 jours').recurrence?.type).toBe('calendaire');
+    const ouvres = lire('Déposer les enfants en semaine à 8h');
+    expect(ouvres.recurrence).toEqual({
+      type: 'calendaire',
+      unite: 'semaine',
+      intervalle: 1,
+      jours: [1, 2, 3, 4, 5],
+    });
+    expect(ouvres.heure).toBe('08:00');
+    expect(ouvres.titre).toBe('Déposer les enfants');
+  });
+
+  it('certains jours : premier jour coché comme échéance', () => {
+    const r = lire('Sport le lundi et le jeudi');
+    expect(r.titre).toBe('Sport');
+    expect(r.recurrence).toEqual({ type: 'calendaire', unite: 'semaine', intervalle: 1, jours: [1, 4] });
+    expect(r.echeance).toBe('2026-12-03');
+    expect(lire('Poubelles tous les mardis').recurrence).toMatchObject({ jours: [2] });
+    // Un jour seul reste une date.
+    expect(lire('Garage lundi').recurrence).toBeUndefined();
+  });
+
+  it('X fois par semaine, le 15 du mois, chaque année', () => {
+    const r = lire('Course à pied 3 fois par semaine @Hélène');
+    expect(r).toMatchObject({
+      titre: 'Course à pied',
+      recurrence: { type: 'frequence', fois: 3, par: 'semaine' },
+      echeance: '2026-12-06',
+      assignation: 'h',
+    });
+    expect(lire('Payer le loyer tous les 5 du mois')).toMatchObject({
+      titre: 'Payer le loyer',
+      recurrence: { type: 'calendaire', unite: 'mois', intervalle: 1 },
+      echeance: '2026-12-05',
+    });
+    expect(lire('Ramoner chaque année').recurrence).toMatchObject({ unite: 'an' });
+    expect(saisieComprise(lire('Ranger tous les mois'))).toBe(true);
+  });
+});

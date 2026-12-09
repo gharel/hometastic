@@ -2,14 +2,24 @@
  * Saisie rapide d’une tâche (lot 7 du plan, spec 009) : « RDV garage vendredi à 14h @Hélène »
  * donne le titre « RDV garage », la date de vendredi, 14 h et la personne. Fonction pure.
  */
-import { ajouterJours, ajouterMois, ceWeekEnd, estDateIso, prochainJour, versIso } from './dates';
-import type { Assignation, Membre } from './types';
+import {
+  ajouterJours,
+  ajouterMois,
+  ceWeekEnd,
+  estDateIso,
+  jourSemaine,
+  prochainJour,
+  versIso,
+} from './dates';
+import { periode } from './recurrence';
+import type { Assignation, Membre, Recurrence } from './types';
 
 export interface TacheAnalysee {
   titre: string;
   echeance?: string | undefined;
   heure?: string | undefined;
   assignation?: Assignation | undefined;
+  recurrence?: Recurrence | undefined;
 }
 
 // Bornes de mot qui tiennent compte des lettres accentuées (\b ne les connaît pas).
@@ -118,6 +128,119 @@ const REGLES: readonly Regle[] = [
   },
 ];
 
+// ---------- Récurrences (spec 012) ----------
+
+const JOUR = '(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?';
+const UNITES_REC: Record<string, 'jour' | 'semaine' | 'mois' | 'an'> = {
+  jour: 'jour',
+  jours: 'jour',
+  semaine: 'semaine',
+  semaines: 'semaine',
+  mois: 'mois',
+  an: 'an',
+  ans: 'an',
+  annee: 'an',
+  annees: 'an',
+};
+const numeroJour = (mot: string) => JOURS_SEMAINE.indexOf(sansAccents(mot).replace(/s$/, ''));
+const joursCites = (texte: string) =>
+  [...texte.matchAll(new RegExp(JOUR, 'giu'))].map((m) => numeroJour(m[1] ?? '')).filter((j) => j >= 0);
+
+interface RegleRec {
+  motif: RegExp;
+  regle: (
+    m: RegExpExecArray,
+    aujourdhui: string,
+  ) => { recurrence: Recurrence; echeance?: string | undefined };
+}
+
+const SUITE_JOURS = `(?:\\s*(?:,|et)\\s*(?:le\\s+|les\\s+)?${JOUR})`;
+const REGLES_REC: readonly RegleRec[] = [
+  {
+    motif: new RegExp(`${AVANT}(\\d)\\s*fois\\s+par\\s+(semaine|mois)${APRES}`, 'iu'),
+    regle: (m) => ({
+      recurrence: {
+        type: 'frequence',
+        fois: Math.max(1, Number(m[1])),
+        par: sansAccents(m[2] ?? '') === 'mois' ? 'mois' : 'semaine',
+      },
+    }),
+  },
+  {
+    motif: new RegExp(`${AVANT}(?:en\\s+semaine|(?:les\\s+)?jours\\s+ouvr[ée]s)${APRES}`, 'iu'),
+    regle: () => ({
+      recurrence: { type: 'calendaire', unite: 'semaine', intervalle: 1, jours: [1, 2, 3, 4, 5] },
+    }),
+  },
+  {
+    motif: new RegExp(`${AVANT}un\\s+jour\\s+sur\\s+deux${APRES}`, 'iu'),
+    regle: () => ({ recurrence: { type: 'calendaire', unite: 'jour', intervalle: 2 } }),
+  },
+  {
+    motif: new RegExp(`${AVANT}tous\\s+les\\s+(1er|\\d{1,2})\\s+du\\s+mois${APRES}`, 'iu'),
+    regle: (m, a) => ({
+      recurrence: { type: 'calendaire', unite: 'mois', intervalle: 1 },
+      echeance: prochaineDate(m[1] === '1er' ? 1 : Number(m[1]), undefined, undefined, a),
+    }),
+  },
+  {
+    motif: new RegExp(
+      `${AVANT}(?:tou(?:te)?s\\s+les|chaque)\\s+(\\d{1,3})\\s+(jours?|semaines?|mois|ans?|ann[ée]es?)${APRES}`,
+      'iu',
+    ),
+    regle: (m) => ({
+      recurrence: {
+        type: 'calendaire',
+        unite: UNITES_REC[sansAccents(m[2] ?? '')] ?? 'jour',
+        intervalle: Math.max(1, Number(m[1])),
+      },
+    }),
+  },
+  {
+    // « tous les lundis », « chaque mardi et jeudi », « le lundi et le jeudi » (deux jours au moins).
+    motif: new RegExp(
+      `${AVANT}(?:(?:tous\\s+les|chaque)\\s+${JOUR}${SUITE_JOURS}*|(?:le|les)\\s+${JOUR}${SUITE_JOURS}+)${APRES}`,
+      'iu',
+    ),
+    regle: (m) => ({
+      recurrence: {
+        type: 'calendaire',
+        unite: 'semaine',
+        intervalle: 1,
+        jours: [...new Set(joursCites(m[0]))],
+      },
+    }),
+  },
+  {
+    motif: new RegExp(`${AVANT}(?:tous\\s+les\\s+jours|chaque\\s+jour)${APRES}`, 'iu'),
+    regle: () => ({ recurrence: { type: 'calendaire', unite: 'jour', intervalle: 1 } }),
+  },
+  {
+    motif: new RegExp(`${AVANT}(?:toutes\\s+les\\s+semaines|chaque\\s+semaine)${APRES}`, 'iu'),
+    regle: () => ({ recurrence: { type: 'calendaire', unite: 'semaine', intervalle: 1 } }),
+  },
+  {
+    motif: new RegExp(`${AVANT}(?:tous\\s+les\\s+mois|chaque\\s+mois)${APRES}`, 'iu'),
+    regle: () => ({ recurrence: { type: 'calendaire', unite: 'mois', intervalle: 1 } }),
+  },
+  {
+    motif: new RegExp(`${AVANT}(?:tous\\s+les\\s+ans|chaque\\s+ann[ée]e|chaque\\s+an)${APRES}`, 'iu'),
+    regle: () => ({ recurrence: { type: 'calendaire', unite: 'an', intervalle: 1 } }),
+  },
+];
+
+/** Première échéance d’une récurrence sans date : aujourd’hui, le premier jour coché, ou la fin de la période. */
+function premiereEcheance(r: Recurrence, aujourdhui: string): string {
+  if (r.type === 'frequence') return periode(aujourdhui, r.par)[1];
+  if (r.type === 'calendaire' && r.jours?.length) {
+    for (let i = 0; i < 7; i++) {
+      const d = ajouterJours(aujourdhui, i);
+      if (r.jours.includes(jourSemaine(d))) return d;
+    }
+  }
+  return aujourdhui;
+}
+
 const HEURE = new RegExp(`${AVANT}(?:à\\s+)?(\\d{1,2})\\s*(?:h\\s*(\\d{2})?|:(\\d{2}))${APRES}`, 'iu');
 const PERSONNE = /(?:^|\s)@([\p{L}][\p{L}’'-]*)/u;
 
@@ -146,7 +269,19 @@ export function analyserTache(
     }
   }
 
+  for (const regle of REGLES_REC) {
+    const m = regle.motif.exec(reste);
+    if (!m) continue;
+    const { recurrence, echeance } = regle.regle(m, aujourdhui);
+    if (recurrence.type === 'calendaire' && recurrence.jours && !recurrence.jours.length) continue;
+    resultat.recurrence = recurrence;
+    if (echeance) resultat.echeance = echeance;
+    reste = retirer(reste, m);
+    break;
+  }
+
   for (const regle of REGLES) {
+    if (resultat.echeance) break;
     const m = regle.motif.exec(reste);
     if (!m) continue;
     const date = regle.date(m, aujourdhui);
@@ -166,6 +301,9 @@ export function analyserTache(
     }
   }
 
+  if (resultat.recurrence && !resultat.echeance)
+    resultat.echeance = premiereEcheance(resultat.recurrence, aujourdhui);
+
   resultat.titre = reste
     .replace(/\s+/g, ' ')
     .replace(/\s+([,.;:!?])/g, '$1')
@@ -175,4 +313,5 @@ export function analyserTache(
 }
 
 /** Vrai si la saisie contient autre chose que le titre (date, heure ou personne). */
-export const saisieComprise = (a: TacheAnalysee) => !!(a.echeance || a.heure || a.assignation);
+export const saisieComprise = (a: TacheAnalysee) =>
+  !!(a.echeance || a.heure || a.assignation || a.recurrence);

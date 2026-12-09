@@ -50,7 +50,7 @@ export async function menuListe(
   await page.locator('.menu-liste').getByText(action, { exact: true }).click();
 }
 
-/** Ouvre « Plus d’options » de la feuille de tâche (répétition, rattachement, étapes…). */
+/** Ouvre « Plus d’options » de la feuille de tâche (rattachement, étapes, durée…). */
 export async function plusDOptions(page: Page) {
   const details = page.getByRole('dialog').locator('details.plus-options');
   if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open)))
