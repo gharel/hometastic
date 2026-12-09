@@ -7,7 +7,16 @@ export type Document = { id: string } & Record<string, unknown>;
 
 /** Tables du stockage : les collections des briques, plus le foyer et les clés de l’appareil. */
 export type NomTable =
-  'foyer' | 'cles' | 'listes' | 'articles' | 'taches' | 'fiches' | 'entrees' | 'projets' | 'depenses';
+  | 'foyer'
+  | 'cles'
+  | 'listes'
+  | 'articles'
+  | 'taches'
+  | 'fiches'
+  | 'entrees'
+  | 'projets'
+  | 'depenses'
+  | 'habitudes';
 
 export const TABLES: readonly NomTable[] = [
   'foyer',
@@ -19,6 +28,7 @@ export const TABLES: readonly NomTable[] = [
   'entrees',
   'projets',
   'depenses',
+  'habitudes',
 ];
 
 export interface Stockage {

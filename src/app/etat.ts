@@ -7,6 +7,7 @@ import type {
   Entree,
   Fiche,
   Foyer,
+  Habitude,
   Liste,
   Membre,
   Projet,
@@ -26,6 +27,7 @@ export const fiches = signal<Fiche[]>([]);
 export const entrees = signal<Entree[]>([]);
 export const projets = signal<Projet[]>([]);
 export const depenses = signal<Depense[]>([]);
+export const habitudes = signal<Habitude[]>([]);
 
 // ---------- Interface ----------
 export const route = signal<Route>(lireAncre(typeof location === 'undefined' ? '' : location.hash));
@@ -133,6 +135,7 @@ export async function demarrer(d: Depot): Promise<void> {
   d.ecouter('entrees', (v) => (entrees.value = v));
   d.ecouter('projets', (v) => (projets.value = v));
   d.ecouter('depenses', (v) => (depenses.value = v));
+  d.ecouter('habitudes', (v) => (habitudes.value = v));
   // La date du jour change à minuit, ou au retour dans l’app.
   addEventListener('visibilitychange', () => (aujourdhui.value = aujourdhuiIso()));
   // Pastille de l’icône (app installée) : tâches en retard ou du jour pour ce téléphone (spec 009).

@@ -48,6 +48,15 @@ export interface Liste extends Rattachement {
   enCourses?: { par?: IdMembre | undefined; depuis: string } | undefined;
   /** Bilan des dernières courses terminées. */
   dernieresCourses?: BilanCourses | undefined;
+  /** Séances « Faire les courses » terminées, durée réelle (spec 013) ; les 60 dernières. */
+  seances?: SeanceCourses[] | undefined;
+}
+
+export interface SeanceCourses {
+  par?: IdMembre | undefined;
+  /** Fin de la séance, instant ISO. */
+  le: string;
+  minutes: number;
 }
 
 export interface BilanCourses {
@@ -114,6 +123,8 @@ export interface Etape {
   id: string;
   titre: string;
   fait: boolean;
+  /** Qui l’a cochée (spec 013) : chacun reçoit la part de ses étapes dans l’analyse. */
+  par?: IdMembre | undefined;
 }
 
 export interface Passage {
@@ -122,6 +133,8 @@ export interface Passage {
   km?: number | undefined;
   /** Minutes passées (durée de la tâche au moment où elle a été faite), pour l’analyse. */
   duree?: number | undefined;
+  /** Minutes par membre quand plusieurs ont fait des étapes (spec 013) ; sinon tout pour `par`. */
+  parts?: Record<IdMembre, number> | undefined;
 }
 
 export interface Tache extends Rattachement {
@@ -142,6 +155,8 @@ export interface Tache extends Rattachement {
   montant?: number | undefined;
   /** Durée en minutes ; à défaut, estimée d’après le titre (`durees.ts`). */
   duree?: number | undefined;
+  /** Pénibilité choisie ; à défaut, devinée d’après le titre (spec 013). */
+  penibilite?: 'legere' | 'normale' | 'penible' | undefined;
   /** Position dans l’ordre libre (spec 010) ; absente : la date de création en millisecondes. */
   ordre?: number | undefined;
   /** Étapes (sous-tâches) ; chiffrées avec le titre pour une tâche de santé. */
@@ -215,6 +230,20 @@ export interface Depense {
   par?: IdMembre | undefined;
 }
 
+// ---------- Habitude (spec 013, ADR 0007) ----------
+/** Petite tâche régulière qu’on ne coche pas (débarrasser, lave-vaisselle) : estimée dans l’analyse. */
+export interface Habitude {
+  id: string;
+  titre: string;
+  /** Qui s’en charge d’habitude ; « tour » : à tour de rôle, partagé à parts égales. */
+  pour: IdMembre | 'tour';
+  /** Fois par semaine. */
+  fois: number;
+  duree?: number | undefined;
+  penibilite?: 'legere' | 'normale' | 'penible' | undefined;
+  creeeLe: string;
+}
+
 // ---------- Collections ----------
 export interface Collections {
   listes: Liste;
@@ -224,6 +253,7 @@ export interface Collections {
   entrees: Entree;
   projets: Projet;
   depenses: Depense;
+  habitudes: Habitude;
 }
 
 export type NomCollection = keyof Collections;
@@ -236,4 +266,5 @@ export const COLLECTIONS: readonly NomCollection[] = [
   'entrees',
   'projets',
   'depenses',
+  'habitudes',
 ];

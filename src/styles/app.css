@@ -1522,7 +1522,7 @@ input.champ[type='time']::-webkit-date-and-time-value {
 }
 .heure-selects {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 .heure-selects + .raccourcis-date {
@@ -1559,4 +1559,31 @@ input.champ[type='time']::-webkit-date-and-time-value {
 }
 .ligne-choix input.champ {
   flex: 0 1 5rem;
+}
+
+/* Nos habitudes (spec 013) */
+.habitude {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+.habitude + .habitude {
+  border-top: 1px solid var(--trait);
+}
+.habitude-titre {
+  display: grid;
+}
+.habitude-reglages {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.habitude-reglages select.champ {
+  padding-left: 10px;
+  padding-right: 28px;
+  background-position: right 8px center;
 }

@@ -1,10 +1,18 @@
-import { enregistrerTache } from '../app/actions';
-import { annoncer, articles, aujourdhui, fiches, listes, membres, taches } from '../app/etat';
+import { useState } from 'preact/hooks';
+import {
+  ajouterHabitude,
+  enregistrerHabitude,
+  enregistrerTache,
+  proposerHabitudes,
+  retirerHabitude,
+} from '../app/actions';
+import { annoncer, articles, aujourdhui, fiches, habitudes, listes, membres, taches } from '../app/etat';
 import { Icone, Illustration } from '../app/icones';
 import { pluriel } from '../app/libelles';
 import { BlocTete, Retour, Vide } from '../composants/communs';
 import {
   activites,
+  activitesHabitudes,
   bilanDuMois,
   equilibrer,
   historiqueMois,
@@ -12,10 +20,10 @@ import {
   type Piste,
 } from '../domaine/analyse';
 import { ajouterMois } from '../domaine/dates';
-import { DOMAINES, formatDuree } from '../domaine/durees';
+import { DOMAINES, PENIBILITES, estimer, formatDuree } from '../domaine/durees';
 import { que } from '../domaine/francais';
 import { decrireRecurrence } from '../domaine/recurrence';
-import type { IdMembre, Membre } from '../domaine/types';
+import type { Habitude, IdMembre, Membre } from '../domaine/types';
 
 const pourcent = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
@@ -71,12 +79,122 @@ function LignePiste({ piste, vers }: { piste: Piste; vers: Membre }) {
   );
 }
 
+function LigneHabitude({ habitude: h }: { habitude: Habitude }) {
+  const ms = membres.value;
+  const estimation = estimer(h.titre);
+  const duree = h.duree ?? estimation.minutes;
+  const penibilite = h.penibilite ?? estimation.penibilite;
+  const id = `habitude-${h.id}`;
+  return (
+    <li class="habitude">
+      <span class="habitude-titre">
+        <strong id={id}>{h.titre}</strong>
+        <span class="sous">
+          {formatDuree(duree)} la fois
+          {penibilite !== 'normale' ? ` · ${PENIBILITES[penibilite].nom.toLowerCase()}` : ''}
+        </span>
+      </span>
+      <button
+        type="button"
+        class="bouton bouton-icone"
+        aria-label={`Retirer l’habitude : ${h.titre}`}
+        onClick={() => void retirerHabitude(h)}
+      >
+        <Icone nom="corbeille" />
+      </button>
+      <span class="habitude-reglages">
+        <label class="vh" for={`${id}-pour`}>
+          Qui, d’habitude : {h.titre}
+        </label>
+        <select
+          id={`${id}-pour`}
+          class="champ"
+          value={h.pour}
+          onChange={(e) => void enregistrerHabitude({ ...h, pour: e.currentTarget.value })}
+        >
+          {ms.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.nom}
+            </option>
+          ))}
+          {ms.length > 1 && <option value="tour">Tour à tour</option>}
+        </select>
+        <label class="vh" for={`${id}-fois`}>
+          Combien de fois par semaine : {h.titre}
+        </label>
+        <select
+          id={`${id}-fois`}
+          class="champ"
+          value={String(h.fois)}
+          onChange={(e) => void enregistrerHabitude({ ...h, fois: Number(e.currentTarget.value) })}
+        >
+          {[1, 2, 3, 4, 5, 6, 7, 10, 14, 21].map((f) => (
+            <option key={f} value={String(f)}>
+              {f} / sem.
+            </option>
+          ))}
+        </select>
+      </span>
+    </li>
+  );
+}
+
+function NosHabitudes() {
+  const [nouvelle, setNouvelle] = useState('');
+  const liste = [...habitudes.value].sort((a, b) => a.titre.localeCompare(b.titre, 'fr'));
+  const ajouter = (e: Event) => {
+    e.preventDefault();
+    void ajouterHabitude(nouvelle, membres.value.length > 1 ? 'tour' : (membres.value[0]?.id ?? 'tour'));
+    setNouvelle('');
+  };
+  return (
+    <section class="bloc" aria-labelledby="t-habitudes">
+      <BlocTete titre="Nos habitudes" id="t-habitudes">
+        <span class="mono">{pluriel(liste.length, 'habitude', 'habitudes')}</span>
+      </BlocTete>
+      <p class="aide">
+        Les petites tâches qu’on ne coche pas (débarrasser, lave-vaisselle, lits) : qui s’en charge d’habitude
+        et combien de fois par semaine. Elles comptent en estimation dans le temps de chacun.
+      </p>
+      {liste.length === 0 ? (
+        <button type="button" class="bouton" onClick={() => void proposerHabitudes()}>
+          <Icone nom="plus" />
+          Proposer les habitudes courantes
+        </button>
+      ) : (
+        <ul class="lignes habitudes">
+          {liste.map((h) => (
+            <LigneHabitude key={h.id} habitude={h} />
+          ))}
+        </ul>
+      )}
+      <form class="saisie-article" onSubmit={ajouter}>
+        <label class="vh" for="habitude-nouvelle">
+          Nouvelle habitude
+        </label>
+        <input
+          id="habitude-nouvelle"
+          class="champ"
+          value={nouvelle}
+          placeholder="Ajouter une habitude"
+          onInput={(e) => setNouvelle(e.currentTarget.value)}
+        />
+        <button type="submit" class="bouton bouton-icone" aria-label="Ajouter l’habitude">
+          <Icone nom="plus" />
+        </button>
+      </form>
+    </section>
+  );
+}
+
 export function Analyse({ mois }: { mois?: string | undefined }) {
   const moisActuel = aujourdhui.value.slice(0, 7);
   const moisVu = mois && mois <= moisActuel ? mois : moisActuel;
   const ms = membres.value;
   const courses = new Set(listes.value.filter((l) => l.type === 'courses').map((l) => l.id));
-  const liste = activites(taches.value, articles.value, courses, fiches.value);
+  const seances = listes.value.flatMap((l) => l.seances ?? []);
+  const cochees = activites(taches.value, articles.value, courses, fiches.value, seances);
+  const liste = [...cochees, ...activitesHabitudes(habitudes.value, ms, cochees, aujourdhui.value)];
   const bilan = bilanDuMois(moisVu, ms, liste, taches.value, articles.value);
   const historique = historiqueMois(moisVu, 6, ms, liste);
   const equilibre = equilibrer(bilan, taches.value);
@@ -84,7 +202,7 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
   const moinsCharge = ms.find((m) => m.id === equilibre.moinsCharge);
   const precedent = ajouterMois(`${moisVu}-01`, -1).slice(0, 7);
   const suivant = ajouterMois(`${moisVu}-01`, 1).slice(0, 7);
-  const temps = Object.fromEntries(bilan.membres.map((b) => [b.membreId, b.minutes]));
+  const charge = Object.fromEntries(bilan.membres.map((b) => [b.membreId, b.charge]));
   const pensee = Object.fromEntries(
     bilan.membres.map((b) => [b.membreId, b.tachesCreees + b.articlesAjoutes]),
   );
@@ -124,11 +242,12 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
         </BlocTete>
         {bilan.totalMinutes === 0 ? (
           <Vide>
-            Rien de coché ce mois-ci. Le temps se compte quand une tâche est faite ou des courses cochées.
+            Rien de coché ce mois-ci. Le temps se compte quand une tâche est faite, des courses cochées, ou
+            d’après vos habitudes.
           </Vide>
         ) : (
           <div class="carte analyse-carte">
-            <Partage valeurs={temps} />
+            <Partage valeurs={charge} />
             <ul class="legende-membres">
               {bilan.membres.map((b) => (
                 <li key={b.membreId}>
@@ -136,8 +255,10 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
                     class={`pastille-membre ${ms.find((m) => m.id === b.membreId)?.couleur ?? ''}`}
                     aria-hidden="true"
                   />
-                  <strong>{nom(b.membreId)}</strong> {formatDuree(b.minutes)} ·{' '}
-                  {pluriel(b.passages, 'tâche', 'tâches')}
+                  <strong>{nom(b.membreId)}</strong> {formatDuree(b.minutes)}
+                  {b.minutesHabitudes > 0 && `, dont ${formatDuree(b.minutesHabitudes)} d’habitudes`} · charge{' '}
+                  {formatDuree(b.charge)} ·{' '}
+                  {b.passages ? pluriel(b.passages, 'tâche cochée', 'tâches cochées') : 'aucune tâche cochée'}
                 </li>
               ))}
             </ul>
@@ -177,7 +298,7 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
               <Illustration nom="balance-scale" />
               <span>
                 {equilibre.ecart > 0 &&
-                bilan.membres.find((m) => m.membreId === equilibre.moinsCharge)?.minutes === 0
+                bilan.membres.find((m) => m.membreId === equilibre.moinsCharge)?.charge === 0
                   ? 'Encore peu de temps compté ce mois-ci : trop tôt pour parler d’équilibre.'
                   : `Plutôt équilibré ce mois-ci. Merci à ${ms.length > 2 ? 'tous' : 'vous deux'}.`}
               </span>
@@ -187,7 +308,7 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
               <p class="chiffre">
                 <Illustration nom="balance-scale" />
                 <span>
-                  {nom(equilibre.plusCharge)} a passé {formatDuree(equilibre.ecart)} de plus{' '}
+                  {nom(equilibre.plusCharge)} a {formatDuree(equilibre.ecart)} de charge en plus{' '}
                   {que(nom(equilibre.moinsCharge))} ce mois-ci.
                   {equilibre.pistes.length > 0 && moinsCharge
                     ? ` Pour rééquilibrer, ${moinsCharge.nom} pourrait prendre :`
@@ -258,19 +379,30 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
         </ul>
       </section>
 
+      <NosHabitudes />
+
       <section class="bloc" aria-labelledby="t-calcul">
         <BlocTete titre="Comment c’est calculé" id="t-calcul">
           <Illustration nom="stopwatch" />
         </BlocTete>
         <ul class="explications">
           <li>
-            Chaque tâche cochée compte pour la personne qui l’a cochée, avec sa durée : celle saisie dans la
-            tâche, sinon une estimation d’après le titre (repas 45 min, lessive 20 min, ménage 45 min,
-            poubelles 5 min…).
+            Chaque tâche cochée compte pour la personne qui l’a cochée, avec le temps passé à la faire : la
+            durée saisie, sinon celle saisie la dernière fois pour ce nom, sinon une estimation (repas 30 min,
+            lessive 25 min, ménage 15 min, poubelles 10 min…). Les étapes cochées par d’autres leur
+            reviennent.
           </li>
           <li>
-            Les courses comptent pour qui coche les articles : 20 min, plus 3 min par article coché le même
-            jour.
+            La charge pèse la pénibilité : tâche légère × 0,75, pénible × 1,5 (toilettes, poubelles,
+            litière…). L’équilibre se juge sur la charge.
+          </li>
+          <li>
+            Les courses comptent pour qui les fait : le temps réel entre « Faire les courses » et « Terminer
+            », sinon 45 min.
+          </li>
+          <li>
+            Les habitudes s’ajoutent en estimation, semaine par semaine ; une semaine où la même tâche est
+            cochée, elle n’est pas comptée deux fois.
           </li>
           <li>La charge mentale compte les tâches créées et les articles ajoutés.</li>
           <li>

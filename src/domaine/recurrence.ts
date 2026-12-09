@@ -1,5 +1,5 @@
 import { ajouterJours, ajouterMois, ecartJours, jourSemaine } from './dates';
-import { dureeDe } from './durees';
+import { dureeDe, estimer } from './durees';
 import type { IdMembre, Recurrence, Tache, UniteCalendaire } from './types';
 
 function ajouterUnite(iso: string, unite: UniteCalendaire, n: number): string {
@@ -125,9 +125,39 @@ export function prochaineEcheance(
   }
 }
 
+/**
+ * Part de chacun quand plusieurs ont coché des étapes (spec 013) : la durée de la tâche répartie au
+ * prorata de la durée estimée de chaque étape (lancer la machine 10 min, étendre le linge 15 min).
+ * Une étape sans auteur revient à celui qui termine. Rien quand une seule personne a tout fait.
+ */
+export function partsDesEtapes(
+  tache: Pick<Tache, 'titre' | 'duree' | 'sousTaches'>,
+  par: IdMembre | undefined,
+  duree = dureeDe(tache),
+): Record<IdMembre, number> | undefined {
+  const etapes = tache.sousTaches ?? [];
+  if (!par || !etapes.some((e) => e.fait && e.par && e.par !== par)) return undefined;
+  const poids = new Map<IdMembre, number>();
+  let total = 0;
+  for (const e of etapes) {
+    const qui = (e.fait && e.par) || par;
+    const p = estimer(e.titre).minutes;
+    poids.set(qui, (poids.get(qui) ?? 0) + p);
+    total += p;
+  }
+  return Object.fromEntries([...poids].map(([m, p]) => [m, Math.round((duree * p) / total)]));
+}
+
 /** Marque une tâche faite. Une tâche récurrente garde le passage dans son historique et repart à sa prochaine échéance. */
 export function terminerTache(tache: Tache, faiteLe: string, par?: IdMembre, kmActuel?: number): Tache {
-  const passage = { par, le: faiteLe, km: kmActuel, duree: dureeDe(tache) };
+  // La durée n’est gardée que si elle a été saisie : sinon l’analyse l’estime avec le tableau du moment.
+  const passage = {
+    par,
+    le: faiteLe,
+    km: kmActuel,
+    duree: tache.duree,
+    parts: partsDesEtapes(tache, par),
+  };
   if (!tache.recurrence) return { ...tache, faite: passage };
   const r = tache.recurrence;
   const suite = prochaineEcheance(r, tache.echeance, faiteLe, kmActuel);
@@ -142,7 +172,7 @@ export function terminerTache(tache: Tache, faiteLe: string, par?: IdMembre, kmA
     faite: undefined,
     historique: [...tache.historique, passage],
     // La prochaine fois repart avec toutes ses étapes à faire.
-    sousTaches: tache.sousTaches?.map((e) => ({ ...e, fait: false })),
+    sousTaches: tache.sousTaches?.map((e) => ({ ...e, fait: false, par: undefined })),
     echeance: suite.echeance ?? (tache.recurrence.type === 'kilometrage' ? undefined : tache.echeance),
     echeanceKm: suite.echeanceKm,
   };

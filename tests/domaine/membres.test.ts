@@ -33,10 +33,35 @@ describe('membres du foyer (spec 007)', () => {
     const bilan: BilanMois = {
       mois: '2026-11',
       totalMinutes: 600,
+      totalCharge: 600,
       membres: [
-        { membreId: 'a', minutes: 300, passages: 0, tachesCreees: 0, articlesAjoutes: 0 },
-        { membreId: 'b', minutes: 240, passages: 0, tachesCreees: 0, articlesAjoutes: 0 },
-        { membreId: 'c', minutes: 60, passages: 0, tachesCreees: 0, articlesAjoutes: 0 },
+        {
+          membreId: 'a',
+          minutes: 300,
+          charge: 300,
+          minutesHabitudes: 0,
+          passages: 0,
+          tachesCreees: 0,
+          articlesAjoutes: 0,
+        },
+        {
+          membreId: 'b',
+          minutes: 240,
+          charge: 240,
+          minutesHabitudes: 0,
+          passages: 0,
+          tachesCreees: 0,
+          articlesAjoutes: 0,
+        },
+        {
+          membreId: 'c',
+          minutes: 60,
+          charge: 60,
+          minutesHabitudes: 0,
+          passages: 0,
+          tachesCreees: 0,
+          articlesAjoutes: 0,
+        },
       ],
       parDomaine: [],
     };

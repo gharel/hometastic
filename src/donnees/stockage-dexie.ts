@@ -7,7 +7,8 @@ export class StockageDexie implements Stockage {
 
   constructor(nom = 'nid') {
     this.base = new Dexie(nom);
-    this.base.version(1).stores(Object.fromEntries(TABLES.map((t) => [t, 'id'])));
+    // Version 2 : table « habitudes » (spec 013, ADR 0007).
+    this.base.version(2).stores(Object.fromEntries(TABLES.map((t) => [t, 'id'])));
   }
 
   private t(nom: NomTable) {

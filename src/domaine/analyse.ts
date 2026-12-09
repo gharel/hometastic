@@ -1,67 +1,170 @@
 /**
- * Analyse du foyer : qui fait quoi (temps passé), qui y pense (charge mentale), par domaine,
- * mois par mois, et pistes pour rééquilibrer. Fonctions pures, calculées sur le téléphone.
+ * Analyse du foyer : qui fait quoi (temps passé et charge, pénibilité comprise), qui y pense (charge
+ * mentale), par domaine, mois par mois, et pistes pour rééquilibrer (spec 013 : durées apprises,
+ * étapes partagées, courses mesurées, habitudes). Fonctions pures, calculées sur le téléphone.
  */
-import { ajouterMois } from './dates';
-import { domaineDe, dureeDe, type Domaine } from './durees';
-import type { Article, Fiche, IdMembre, Membre, Recurrence, Tache } from './types';
+import { ajouterJours, ajouterMois } from './dates';
+import {
+  PENIBILITES,
+  domaineDe,
+  dureeDe,
+  dureesApprises,
+  estimer,
+  estimerDuree,
+  normaliserTitre,
+  penibiliteDe,
+  type Domaine,
+} from './durees';
+import { debutSemaine } from './recurrence';
+import type { Article, Fiche, Habitude, IdMembre, Membre, Recurrence, SeanceCourses, Tache } from './types';
 
-/** Un passage fait par quelqu’un : une tâche cochée, ou une séance de courses. */
+/** Un passage fait par quelqu’un : une tâche cochée, une séance de courses ou une habitude estimée. */
 export interface Activite {
   membreId: IdMembre | undefined;
   /** AAAA-MM-JJ */
   date: string;
   minutes: number;
+  /** Minutes multipliées par la pénibilité. */
+  charge: number;
   domaine: Domaine;
   titre: string;
+  /** Estimée d’après « Nos habitudes », pas cochée. */
+  habitude?: boolean | undefined;
 }
 
-/** Durée estimée d’une séance de courses : 20 min, plus 3 min par article, au plus 1 h 30. */
-export const dureeCourses = (nbArticles: number) => Math.min(90, 20 + 3 * nbArticles);
+/** Séance de courses sans mode « Faire les courses » : 45 min (tableau validé le 9 décembre 2026). */
+export const DUREE_COURSES = 45;
+/** Séance mesurée : au plus 2 h (téléphone oublié en mode magasin). */
+export const DUREE_COURSES_MAX = 120;
 
 export function activites(
   taches: readonly Tache[],
   articles: readonly Article[],
   listesCourses: ReadonlySet<string>,
   fiches: readonly Fiche[] = [],
+  seances: readonly SeanceCourses[] = [],
 ): Activite[] {
   const resultat: Activite[] = [];
   const ficheDe = new Map(fiches.map((f) => [f.id, f]));
+  const apprises = dureesApprises(taches);
   for (const t of taches) {
     const domaine = domaineDe(t, t.ficheId ? ficheDe.get(t.ficheId) : undefined);
-    for (const p of [...t.historique, ...(t.faite ? [t.faite] : [])])
-      resultat.push({
-        membreId: p.par,
-        date: p.le.slice(0, 10),
-        minutes: p.duree ?? dureeDe(t),
-        domaine,
-        titre: t.titre,
-      });
+    const coef = PENIBILITES[penibiliteDe(t)].coef;
+    for (const p of [...t.historique, ...(t.faite ? [t.faite] : [])]) {
+      // Durée saisie : celle du moment du passage ; sinon l’estimation d’aujourd’hui (tableau à jour).
+      const minutes = t.duree !== undefined ? (p.duree ?? t.duree) : estimerDuree(t.titre, apprises);
+      const date = p.le.slice(0, 10);
+      const parts = p.parts && Object.keys(p.parts).length ? p.parts : { [p.par ?? '']: minutes };
+      for (const [qui, m] of Object.entries(parts))
+        resultat.push({
+          membreId: qui || undefined,
+          date,
+          minutes: m,
+          charge: m * coef,
+          domaine,
+          titre: t.titre,
+        });
+    }
   }
-  // Courses : les articles cochés le même jour par la même personne forment une séance.
-  const seances = new Map<string, { membreId: IdMembre | undefined; date: string; n: number }>();
+  // Courses mesurées (« Faire les courses » puis « Terminer »).
+  const mesurees = new Set<string>();
+  for (const s of seances) {
+    const date = s.le.slice(0, 10);
+    mesurees.add(`${s.par ?? '?'}|${date}`);
+    const minutes = Math.min(DUREE_COURSES_MAX, Math.max(1, Math.round(s.minutes)));
+    resultat.push({
+      membreId: s.par,
+      date,
+      minutes,
+      charge: minutes,
+      domaine: 'courses',
+      titre: 'Courses',
+    });
+  }
+  // Sinon, les articles cochés le même jour par la même personne forment une séance de 45 min.
+  const estimees = new Map<string, { membreId: IdMembre | undefined; date: string; n: number }>();
   for (const a of articles) {
     if (!a.coche || !listesCourses.has(a.listeId)) continue;
     const date = a.coche.le.slice(0, 10);
     const cle = `${a.coche.par ?? '?'}|${date}`;
-    const s = seances.get(cle) ?? { membreId: a.coche.par, date, n: 0 };
+    if (mesurees.has(cle)) continue;
+    const s = estimees.get(cle) ?? { membreId: a.coche.par, date, n: 0 };
     s.n++;
-    seances.set(cle, s);
+    estimees.set(cle, s);
   }
-  for (const s of seances.values())
+  for (const s of estimees.values())
     resultat.push({
       membreId: s.membreId,
       date: s.date,
-      minutes: dureeCourses(s.n),
+      minutes: DUREE_COURSES,
+      charge: DUREE_COURSES,
       domaine: 'courses',
       titre: `Courses (${s.n} article${s.n > 1 ? 's' : ''})`,
     });
   return resultat;
 }
 
+/**
+ * Habitudes estimées du premier jour du mois de leur création jusqu’à `jusquA` : pour chaque
+ * semaine (lundi-dimanche) découpée par mois, fois × durée au prorata des jours comptés. Une semaine
+ * où une tâche cochée porte le même nom, l’habitude n’est pas comptée en plus. « À tour de rôle » :
+ * partagée à parts égales.
+ */
+export function activitesHabitudes(
+  habitudes: readonly Habitude[],
+  membres: readonly Membre[],
+  cochees: readonly Activite[],
+  jusquA: string,
+): Activite[] {
+  const resultat: Activite[] = [];
+  if (!membres.length) return resultat;
+  const faitesParSemaine = new Set(
+    cochees.filter((a) => !a.habitude).map((a) => `${debutSemaine(a.date)}|${normaliserTitre(a.titre)}`),
+  );
+  for (const h of habitudes) {
+    const fois = Math.max(0, Math.min(21, h.fois));
+    if (!fois) continue;
+    const estimation = estimer(h.titre);
+    const duree = h.duree ?? estimation.minutes;
+    const coef = PENIBILITES[h.penibilite ?? estimation.penibilite].coef;
+    const pour = h.pour === 'tour' ? membres.map((m) => m.id) : [h.pour];
+    const titre = normaliserTitre(h.titre);
+    // Morceaux (semaine × mois) : nombre de jours comptés et dernier jour.
+    const morceaux = new Map<string, { jours: number; dernier: string }>();
+    for (let d = `${h.creeeLe.slice(0, 7)}-01`; d <= jusquA; d = ajouterJours(d, 1)) {
+      const semaine = debutSemaine(d);
+      if (faitesParSemaine.has(`${semaine}|${titre}`)) continue;
+      const cle = `${semaine}|${d.slice(0, 7)}`;
+      const m = morceaux.get(cle) ?? { jours: 0, dernier: d };
+      m.jours++;
+      m.dernier = d;
+      morceaux.set(cle, m);
+    }
+    for (const { jours, dernier } of morceaux.values()) {
+      const minutes = (fois * duree * jours) / 7 / pour.length;
+      for (const membreId of pour)
+        resultat.push({
+          membreId,
+          date: dernier,
+          minutes,
+          charge: minutes * coef,
+          domaine: estimation.domaine,
+          titre: h.titre,
+          habitude: true,
+        });
+    }
+  }
+  return resultat;
+}
+
 export interface BilanMembre {
   membreId: IdMembre;
   minutes: number;
+  /** Minutes multipliées par la pénibilité : c’est sur elle que se juge l’équilibre. */
+  charge: number;
+  /** Part des minutes venue des habitudes (estimée). */
+  minutesHabitudes: number;
+  /** Tâches cochées (les habitudes n’en sont pas). */
   passages: number;
   /** Charge mentale : tâches créées et articles ajoutés (penser à, prévoir, organiser). */
   tachesCreees: number;
@@ -72,6 +175,7 @@ export interface BilanMois {
   mois: string;
   membres: BilanMembre[];
   totalMinutes: number;
+  totalCharge: number;
   parDomaine: { domaine: Domaine; minutes: Record<IdMembre, number>; total: number }[];
 }
 
@@ -88,6 +192,8 @@ export function bilanDuMois(
   const bilans: BilanMembre[] = membres.map((m) => ({
     membreId: m.id,
     minutes: 0,
+    charge: 0,
+    minutesHabitudes: 0,
     passages: 0,
     tachesCreees: taches.filter((t) => t.creeePar === m.id && duMois(t.creeeLe, mois)).length,
     articlesAjoutes: articles.filter((a) => a.ajoutePar === m.id && duMois(a.ajouteLe, mois)).length,
@@ -97,20 +203,28 @@ export function bilanDuMois(
     const b = bilans.find((x) => x.membreId === a.membreId);
     if (!b) continue;
     b.minutes += a.minutes;
-    b.passages++;
+    b.charge += a.charge;
+    if (a.habitude) b.minutesHabitudes += a.minutes;
+    else b.passages++;
     const parMembre = domaines.get(a.domaine) ?? {};
     parMembre[b.membreId] = (parMembre[b.membreId] ?? 0) + a.minutes;
     domaines.set(a.domaine, parMembre);
+  }
+  for (const b of bilans) {
+    b.minutes = Math.round(b.minutes);
+    b.charge = Math.round(b.charge);
+    b.minutesHabitudes = Math.round(b.minutesHabitudes);
   }
   return {
     mois,
     membres: bilans,
     totalMinutes: bilans.reduce((s, b) => s + b.minutes, 0),
+    totalCharge: bilans.reduce((s, b) => s + b.charge, 0),
     parDomaine: [...domaines.entries()]
       .map(([domaine, minutes]) => ({
         domaine,
-        minutes,
-        total: Object.values(minutes).reduce((s, v) => s + v, 0),
+        minutes: Object.fromEntries(Object.entries(minutes).map(([k, v]) => [k, Math.round(v)])),
+        total: Math.round(Object.values(minutes).reduce((s, v) => s + v, 0)),
       }))
       .sort((a, b) => b.total - a.total),
   };
@@ -129,6 +243,7 @@ export function historiqueMois(
     for (const a of liste)
       if (a.membreId && a.membreId in minutes && duMois(a.date, mois))
         minutes[a.membreId] = (minutes[a.membreId] ?? 0) + a.minutes;
+    for (const k of Object.keys(minutes)) minutes[k] = Math.round(minutes[k] ?? 0);
     return { mois, minutes };
   });
 }
@@ -156,7 +271,7 @@ export interface Piste {
 }
 
 export interface Equilibre {
-  /** Écart de temps sur le mois entre le plus chargé et l’autre, en minutes. */
+  /** Écart de charge (temps × pénibilité) sur le mois entre le plus chargé et l’autre, en minutes. */
   ecart: number;
   plusCharge?: IdMembre | undefined;
   moinsCharge?: IdMembre | undefined;
@@ -171,20 +286,21 @@ export interface Equilibre {
  * comble le mieux la moitié de l’écart. Rien n’est imposé : ce sont des propositions.
  */
 export function equilibrer(bilan: BilanMois, taches: readonly Tache[]): Equilibre {
-  const tries = [...bilan.membres].sort((x, y) => y.minutes - x.minutes);
+  const tries = [...bilan.membres].sort((x, y) => y.charge - x.charge);
   const a = tries[0];
   const b = tries.at(-1);
   if (a === b) return { ecart: 0, equilibre: true, pistes: [] };
   if (!a || !b) return { ecart: 0, equilibre: true, pistes: [] };
-  const ecart = a.minutes - b.minutes;
-  const equilibre = ecart <= Math.max(60, 0.2 * bilan.totalMinutes);
+  const ecart = a.charge - b.charge;
+  const equilibre = ecart <= Math.max(60, 0.2 * bilan.totalCharge);
   if (equilibre) return { ecart, plusCharge: a.membreId, moinsCharge: b.membreId, equilibre, pistes: [] };
   const cible = ecart / 2;
+  const apprises = dureesApprises(taches);
   const pistes = taches
     .filter((t) => t.recurrence && !t.faite && (t.assignation === a.membreId || t.assignation === 'libre'))
     .map((t) => ({
       tache: t,
-      minutesParMois: Math.round(dureeDe(t) * frequenceMensuelle(t.recurrence as Recurrence)),
+      minutesParMois: Math.round(dureeDe(t, apprises) * frequenceMensuelle(t.recurrence as Recurrence)),
     }))
     .filter((p) => p.minutesParMois > 0)
     .sort((x, y) => Math.abs(x.minutesParMois - cible) - Math.abs(y.minutesParMois - cible))

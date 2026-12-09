@@ -1,5 +1,7 @@
 import { analyserArticle, normaliser, produit, trouverProduit } from '../domaine/catalogue';
 import { nouvelId } from '../domaine/id';
+import { normaliserTitre } from '../domaine/durees';
+import { habitudesCourantes } from '../domaine/habitudes';
 import { membresDepuisPrenoms } from '../domaine/membres';
 import {
   LIBELLES_TRI_ARTICLES,
@@ -21,6 +23,7 @@ import type {
   Entree,
   Fiche,
   Foyer,
+  Habitude,
   IdMembre,
   Liste,
   Projet,
@@ -35,6 +38,7 @@ import {
   entrees,
   fiches,
   foyer,
+  habitudes,
   listes,
   moi,
   taches,
@@ -205,7 +209,16 @@ export async function terminerCourses(liste: Liste) {
     maintenant(),
     moi.value?.id,
   );
-  await depot().mettre('listes', { ...liste, enCourses: undefined, dernieresCourses: bilan });
+  // Durée réelle de la séance (spec 013), seulement si « Faire les courses » avait été lancé.
+  const fin = maintenant();
+  const minutes = liste.enCourses ? Math.round((Date.parse(fin) - Date.parse(depuis)) / 60_000) : 0;
+  const seances =
+    minutes >= 1
+      ? [...(liste.seances ?? []), { par: moi.value?.id, le: fin, minutes: Math.min(120, minutes) }].slice(
+          -60,
+        )
+      : liste.seances;
+  await depot().mettre('listes', { ...liste, enCourses: undefined, dernieresCourses: bilan, seances });
   annoncer(`Courses terminées : ${decrireBilan(bilan)}`);
   if (alertesPossibles()) void envoyerAlerte(alerteFinCourses(moi.value?.nom, liste, bilan), moi.value?.id);
 }
@@ -554,4 +567,34 @@ export async function deplacerTache(dansLOrdre: readonly Tache[], id: string, ve
     const t = dansLOrdre.find((x) => x.id === p.id);
     if (t) await depot().mettre('taches', { ...t, ordre: p.ordre });
   }
+}
+
+// ---------- Habitudes (spec 013) ----------
+export async function enregistrerHabitude(habitude: Habitude) {
+  await depot().mettre('habitudes', habitude);
+}
+
+export async function ajouterHabitude(titre: string, pour: Habitude['pour'] = 'tour', fois = 7) {
+  const t = titre.trim();
+  if (!t) return;
+  await depot().mettre('habitudes', { id: nouvelId(), titre: t, pour, fois, creeeLe: maintenant() });
+}
+
+export async function retirerHabitude(habitude: Habitude) {
+  await depot().supprimer('habitudes', habitude.id);
+  annoncer(`${habitude.titre} retirée des habitudes`, {
+    libelle: 'Annuler',
+    faire: () => depot().mettre('habitudes', habitude),
+  });
+}
+
+/** Remplit « Nos habitudes » avec les tâches courantes, sans doublon de nom. */
+export async function proposerHabitudes() {
+  const deja = new Set(habitudes.value.map((h) => normaliserTitre(h.titre)));
+  const avecAnimal = fiches.value.some((f) => f.type === 'animal');
+  const avecEnfant = fiches.value.some((f) => f.type === 'personne');
+  const creeeLe = maintenant();
+  for (const h of habitudesCourantes({ avecAnimal, avecEnfant }))
+    if (!deja.has(normaliserTitre(h.titre)))
+      await depot().mettre('habitudes', { id: nouvelId(), pour: 'tour', creeeLe, ...h });
 }

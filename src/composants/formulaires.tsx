@@ -48,7 +48,16 @@ import { Icone, IconeArticle, Illustration } from '../app/icones';
 import { CHAMPS_FICHE, ICONES_LISTE, TYPES_FICHE, TYPES_PROJET, iconeListe } from '../app/libelles';
 import { nouvelId } from '../domaine/id';
 import { MEMBRES_MAX, couleurLibre, libelleEnsemble, listeNoms } from '../domaine/membres';
-import { DOMAINES, estimer, formatDuree } from '../domaine/durees';
+import {
+  DOMAINES,
+  PENIBILITES,
+  dureesApprises,
+  estimer,
+  estimerDuree,
+  formatDuree,
+  normaliserTitre,
+  type Penibilite,
+} from '../domaine/durees';
 import { modelePour } from '../domaine/modeles';
 import { formatMontant, lireMontant } from '../domaine/montants';
 import { CATEGORIES_SORTIE, dateAchatBillets } from '../domaine/sorties';
@@ -224,6 +233,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   const [sante, setSante] = useState(!!base.sante);
   const [montant, setMontant] = useState(base.montant === undefined ? '' : String(base.montant));
   const [duree, setDuree] = useState(base.duree === undefined ? '' : String(base.duree));
+  const [penibilite, setPenibilite] = useState<Penibilite | ''>(base.penibilite ?? '');
   const [etapes, setEtapes] = useState<Etape[]>(base.sousTaches ?? []);
   const [nouvelleEtape, setNouvelleEtape] = useState('');
   // Saisie rapide (spec 009) : seulement pour une nouvelle tâche ; « Ignorer » garde le texte tel quel.
@@ -231,7 +241,10 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   const auj = aujourdhui.value;
   const analyse = !tache && !ignorer ? analyserTache(titre, auj, membres.value) : undefined;
   const comprise = analyse && saisieComprise(analyse) ? analyse : undefined;
-  const estimation = estimer(comprise?.titre || titre);
+  const titreEstime = comprise?.titre || titre;
+  const estimation = estimer(titreEstime);
+  // Durée apprise : celle saisie la dernière fois pour une tâche du même nom (spec 013).
+  const minutesEstimees = estimerDuree(titreEstime, dureesApprises(taches.value));
   // « Plus d’options » ouvert d’office quand l’un de ses champs est déjà rempli.
   const avecOptions = !!(
     base.ficheId ||
@@ -291,6 +304,19 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
       ...etapes,
       ...(nouvelleEtape.trim() ? [{ id: nouvelId(), titre: nouvelleEtape.trim(), fait: false }] : []),
     ];
+    // Lessive à plusieurs : lancer et étendre, chacun sa part (spec 013).
+    const nom = normaliserTitre(titreFinal);
+    if (
+      !tache &&
+      !etapesFinales.length &&
+      membres.value.length > 1 &&
+      /lessive/.test(nom) &&
+      !/lancer|etendre/.test(nom)
+    )
+      etapesFinales.push(
+        { id: nouvelId(), titre: 'Lancer la machine', fait: false },
+        { id: nouvelId(), titre: 'Étendre le linge', fait: false },
+      );
     void enregistrerTache({
       ...base,
       titre: titreFinal,
@@ -305,6 +331,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
       sante: sante || undefined,
       montant: lireMontant(montant),
       duree: lireEntier(duree) || undefined,
+      penibilite: penibilite || undefined,
       sousTaches: etapesFinales.length ? etapesFinales : undefined,
     });
     fermer();
@@ -446,7 +473,14 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
                           onChange={(e) =>
                             setEtapes(
                               etapes.map((x) =>
-                                x.id === et.id ? { ...x, fait: e.currentTarget.checked } : x,
+                                x.id === et.id
+                                  ? {
+                                      ...x,
+                                      fait: e.currentTarget.checked,
+                                      // Qui l’a cochée : sa part dans l’analyse (spec 013).
+                                      par: e.currentTarget.checked ? moi.value?.id : undefined,
+                                    }
+                                  : x,
                               ),
                             )
                           }
@@ -493,16 +527,31 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
             </fieldset>
             <Champ
               id="tache-duree"
-              libelle={`Durée (min) : estimée à ${formatDuree(estimation.minutes)} (${DOMAINES[estimation.domaine].nom.toLowerCase()})`}
+              libelle={`Durée (min) : estimée à ${formatDuree(minutesEstimees)} (${DOMAINES[estimation.domaine].nom.toLowerCase()})`}
             >
               <input
                 id="tache-duree"
                 class="champ"
                 inputMode="numeric"
                 value={duree}
-                placeholder={`${estimation.minutes}`}
+                placeholder={`${minutesEstimees}`}
                 onInput={(e) => setDuree(e.currentTarget.value)}
               />
+            </Champ>
+            <Champ id="tache-penibilite" libelle="Pénibilité (compte dans l’équilibre du foyer)">
+              <select
+                id="tache-penibilite"
+                class="champ"
+                value={penibilite}
+                onChange={(e) => setPenibilite(e.currentTarget.value as Penibilite | '')}
+              >
+                <option value="">Devinée : {PENIBILITES[estimation.penibilite].nom.toLowerCase()}</option>
+                {(Object.keys(PENIBILITES) as Penibilite[]).map((p) => (
+                  <option key={p} value={p}>
+                    {PENIBILITES[p].nom}
+                  </option>
+                ))}
+              </select>
             </Champ>
             <Champ
               id="tache-montant"
