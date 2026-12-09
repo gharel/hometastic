@@ -370,8 +370,15 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
   const apprises = dureesApprises(taches.value);
 
   const blocEtapes = (
-    <fieldset class="etapes">
-      <legend class="legende">Étapes</legend>
+    <fieldset class="etapes etapes-fiche">
+      <legend class="bloc-titre">
+        Étapes
+        {etapes.length > 0 && (
+          <span class="etapes-compte">
+            {etapes.filter((x) => x.fait).length} sur {etapes.length}
+          </span>
+        )}
+      </legend>
       {etapes.length > 0 && (
         <ul>
           {etapes.map((et) => (
@@ -396,13 +403,13 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
                   }
                 />
                 <span>
-                  {et.titre}
-                  {et.fait && et.par && membres.value.length > 1 && <small>par {nomDe(et.par)}</small>}
+                  <span class="etape-titre">{et.titre}</span>
+                  {et.fait && et.par && membres.value.length > 1 && <small>Fait par {nomDe(et.par)}</small>}
                 </span>
               </label>
               <button
                 type="button"
-                class="bouton bouton-icone"
+                class="bouton bouton-icone bouton-fantome"
                 aria-label={`Retirer l’étape : ${et.titre}`}
                 onClick={() => setEtapes(etapes.filter((x) => x.id !== et.id))}
               >
@@ -412,7 +419,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
           ))}
         </ul>
       )}
-      <div class="saisie-article">
+      <div class="saisie-article etape-nouvelle">
         <label class="vh" for="tache-etape">
           Nouvelle étape
         </label>
@@ -430,8 +437,9 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
         />
         <button
           type="button"
-          class="bouton bouton-icone-plein bouton-plein"
+          class="bouton bouton-icone bouton-contour"
           aria-label="Ajouter l’étape"
+          disabled={!nouvelleEtape.trim()}
           onClick={ajouterEtape}
         >
           <Icone nom="plus" />

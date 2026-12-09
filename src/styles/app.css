@@ -2000,3 +2000,65 @@ input.champ[type='time']::-webkit-date-and-time-value {
 .histo-mois {
   font-size: 13px;
 }
+
+/* Étapes d’une tâche : une liste sobre, sans cadre (spec 014, retouche). */
+.etapes.etapes-fiche {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.etapes-fiche > legend {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.etapes-compte {
+  color: var(--texte-doux);
+  font-size: 14px;
+  font-weight: 500;
+}
+.etapes-fiche ul {
+  margin: 0;
+  gap: 0;
+}
+.etapes-fiche li {
+  min-height: 48px;
+  border-bottom: 1px solid var(--border);
+}
+.feuille .etapes-fiche label.case-a-cocher {
+  flex: 1;
+  align-items: center;
+  padding: 8px 0;
+  font-weight: 500;
+}
+.etapes-fiche .case-a-cocher input:checked + span {
+  color: var(--texte-doux);
+}
+.etapes-fiche .case-a-cocher input:checked + span .etape-titre {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--texte-doux) 60%, transparent);
+}
+.etapes-fiche .case-a-cocher small {
+  display: block;
+  margin: 2px 0 0;
+  text-decoration: none;
+  font-size: 13px;
+}
+.etapes-fiche li > .bouton-fantome {
+  flex: none;
+  border-color: transparent;
+  background: transparent;
+  color: var(--texte-doux);
+}
+.etape-nouvelle {
+  margin-top: 10px;
+}
