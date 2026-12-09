@@ -23,9 +23,82 @@
         } catch (e) {}
       })();
     </script>
+    <style>
+      /* Écran de lancement : affiché dès la page reçue, avant le code de l’app ; retiré quand le foyer est chargé. */
+      #lancement {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        background: #ffffff;
+        color: #22416a;
+        font:
+          600 22px/1.2 system-ui,
+          -apple-system,
+          sans-serif;
+        transition: opacity 0.25s ease;
+      }
+      #lancement img {
+        width: 88px;
+        height: 88px;
+      }
+      #lancement .barre {
+        width: 96px;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: rgb(34 65 106 / 0.15);
+      }
+      #lancement .barre::after {
+        content: '';
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 2px;
+        background: #f2b33d;
+        animation: lancement 1.1s ease-in-out infinite;
+      }
+      #lancement.fini {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @keyframes lancement {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(250%);
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) #lancement {
+          background: #0a0a0a;
+          color: #e8eef7;
+        }
+      }
+      :root[data-theme='dark'] #lancement {
+        background: #0a0a0a;
+        color: #e8eef7;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #lancement,
+        #lancement .barre::after {
+          transition: none;
+          animation: none;
+        }
+      }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </head>
   <body>
+    <div id="lancement" role="status" aria-label="Chargement de Hometastic">
+      <img src="/favicon.svg" alt="" />
+      <span>Hometastic</span>
+      <span class="barre" aria-hidden="true"></span>
+    </div>
     <div id="app"></div>
   </body>
 </html>

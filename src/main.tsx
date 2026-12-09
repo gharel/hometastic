@@ -2,10 +2,11 @@ import '@fontsource-variable/inter';
 import './styles/socle-shadcn.css';
 import './styles/nid.css';
 import './styles/app.css';
+import { effect } from '@preact/signals';
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { Coque } from './app/Coque';
-import { demarrer, route } from './app/etat';
+import { demarrer, pret, route } from './app/etat';
 import { installerSprite } from './app/icones';
 import { ecouterInstallation } from './app/installation';
 import { suivreModalite } from './app/modalite';
@@ -28,6 +29,18 @@ addEventListener('hashchange', () => {
 });
 
 render(<Coque />, montage);
+
+// Écran de lancement (index.html) : retiré en fondu dès que le foyer est chargé, au plus tard après 10 s.
+const lancement = document.getElementById('lancement');
+function retirerLancement() {
+  if (!lancement?.isConnected || lancement.classList.contains('fini')) return;
+  lancement.classList.add('fini');
+  setTimeout(() => lancement.remove(), 300);
+}
+effect(() => {
+  if (pret.value) retirerLancement();
+});
+setTimeout(retirerLancement, 10_000);
 demarrerTypographie(montage);
 
 async function choisirStockage(): Promise<Stockage> {

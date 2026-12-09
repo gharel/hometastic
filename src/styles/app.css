@@ -1435,3 +1435,29 @@ html[data-saisie='pointeur'] label.bouton:has(input:focus-visible),
 html[data-saisie='pointeur'] .menu-liste :is(a, button):focus-visible {
   outline: none;
 }
+
+/* Date et heure sur iPhone : Safari leur impose une largeur minimale qui faisait chevaucher les deux
+   champs côte à côte (iPhone 12 mini). On les laisse rétrécir, texte à gauche ; sous 400 px, l’un
+   sous l’autre. */
+input.champ[type='date'],
+input.champ[type='time'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+input.champ[type='date']::-webkit-date-and-time-value,
+input.champ[type='time']::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+.ligne-champs > * {
+  min-width: 0;
+}
+@media (max-width: 399px) {
+  .ligne-champs:has(> * > input[type='date'], > * > input[type='time']) {
+    grid-template-columns: 1fr;
+  }
+}
