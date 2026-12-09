@@ -120,7 +120,7 @@ export function LigneTache({ tache, avecRattachement = true }: { tache: Tache; a
     details.push(
       <span class={echeance < auj && !tache.faite ? 'retard' : undefined}>
         {texte}
-        {tache.heure ? ` à ${tache.heure.replace(':', ' h ')}` : ''}
+        {tache.heure ? ` à ${tache.heure.replace(':', 'h')}` : ''}
       </span>,
     );
   }

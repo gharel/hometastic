@@ -357,7 +357,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
               Compris :{' '}
               {[
                 comprise.echeance && formatJour(comprise.echeance, auj),
-                comprise.heure && comprise.heure.replace(':', ' h '),
+                comprise.heure && comprise.heure.replace(':', 'h'),
                 comprise.assignation && `pour ${nomPour(comprise.assignation) ?? ''}`,
                 comprise.recurrence &&
                   decrireRecurrence(comprise.recurrence, comprise.echeance).toLowerCase(),

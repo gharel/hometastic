@@ -79,7 +79,7 @@ export function rappelsDus(
       cle,
       // La santé est chiffrée : le serveur ne connaît pas le titre et n’en dit rien (ADR 0004).
       titre: t.sante ? 'Rappel santé' : t.titre || 'Rappel',
-      corps: t.heure ? `À ${t.heure.replace(':', ' h ')}` : 'Prévu aujourd’hui',
+      corps: t.heure ? `À ${t.heure.replace(':', 'h')}` : 'Prévu aujourd’hui',
       pour,
     });
   }

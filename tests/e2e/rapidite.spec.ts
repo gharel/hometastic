@@ -228,7 +228,7 @@ test('Nouvelle tâche : raccourcis, saisie rapide, plus d’options et étapes',
   await aller(page, 'À faire');
   const rdv = page.locator('li.tache', { hasText: 'RDV garage' });
   await expect(rdv.locator('.tache-titre')).toHaveText('RDV garage');
-  await expect(rdv).toContainText('à 14 h 00');
+  await expect(rdv).toContainText('à 14h00');
   await expect(rdv).toContainText('1 sur 2 étapes');
   await expect(rdv.getByText('Pour Hélène')).toBeAttached();
 

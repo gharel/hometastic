@@ -94,7 +94,7 @@ describe('rappels dus', () => {
     const t = tache({ heure: '18:30', assignation: 'm1' });
     expect(rappelsDus([t], huitHeures + 10 * 60 * minute, NOUMEA, new Set())).toEqual([]);
     const [r] = rappelsDus([t], huitHeures + 10 * 60 * minute + 31 * minute, NOUMEA, new Set());
-    expect(r?.corps).toBe('À 18 h 30');
+    expect(r?.corps).toBe('À 18h30');
     expect(r?.pour).toEqual(['m1']);
   });
 
