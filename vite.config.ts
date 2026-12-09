@@ -33,8 +33,13 @@ function copierMaquette(): Plugin {
 // Publié sous https://gharel.github.io/hometastic/ : même chemin pour le build et son aperçu (tests e2e).
 export default defineConfig(({ command, mode, isPreview }) => {
   verifierConfigFirebase(mode);
+  // Version affichée dans Nous : date du build et commit, pour savoir ce qui tourne sur un téléphone.
+  const version = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC${
+    process.env['GITHUB_SHA'] ? ` (${process.env['GITHUB_SHA'].slice(0, 7)})` : ''
+  }`;
   return {
     base: command === 'build' || isPreview ? '/hometastic/' : '/',
+    define: { __VERSION__: JSON.stringify(version) },
     plugins: [
       preact(),
       VitePWA({

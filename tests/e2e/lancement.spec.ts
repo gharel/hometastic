@@ -5,8 +5,9 @@ import { creerFoyer } from './aide';
 
 test('la barre avance, même avec « Réduire les animations », puis l’écran disparaît', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Code de l’app retenu une seconde : l’écran reste et sa barre doit avancer seule.
+  // Code de l’app retenu : l’écran reste et sa barre doit avancer seule, sans JavaScript.
   await page.route('**/assets/index-*.js', async (r) => {
+    // Le script retenu n’a encore rien pu faire avancer.
     await new Promise((f) => setTimeout(f, 2000));
     await r.continue();
   });
@@ -14,7 +15,13 @@ test('la barre avance, même avec « Réduire les animations », puis l’écran
   await page.locator('#lancement').waitFor();
   const barre = () =>
     page.evaluate(() =>
-      Number.parseFloat(document.querySelector<HTMLElement>('#lancement .avance')?.style.width || '10'),
+      (() => {
+        const barre = document.querySelector('#lancement .avance');
+        const cadre = document.querySelector('#lancement .barre');
+        return barre && cadre
+          ? (barre.getBoundingClientRect().width / cadre.getBoundingClientRect().width) * 100
+          : 0;
+      })(),
     );
   const debut = await barre();
   await page.waitForTimeout(600);
@@ -28,4 +35,10 @@ test('pas d’écran de lancement au rechargement qui suit une mise à jour', as
   await page.reload();
   await expect(page.locator('#lancement')).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem('nid:maj'))).toBeNull();
+});
+
+test('la version du build est affichée en bas de Nous', async ({ page }) => {
+  await creerFoyer(page);
+  await page.goto('./#/nous');
+  await expect(page.getByText(/^Version\sdu\s\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}\sUTC/)).toBeVisible();
 });

@@ -56,13 +56,31 @@
          elle avance aussi avec « Réduire les animations ». */
       /* Vrai élément, pas un ::after : Safari sur iPhone ne redessinait pas le pseudo-élément quand
          la variable changeait, et la barre restait à zéro. */
+      /* Remplissage par une animation CSS de transform : elle tourne sur le compositeur, même quand
+         le téléphone est occupé à lancer l’app (avec un minuteur JavaScript, elle restait à zéro sur
+         iPhone). Elle fait 90 % en 4 s, puis main.tsx la complète quand le foyer est chargé. Gardée
+         avec « Réduire les animations » : c’est une information, pas une décoration. */
       #lancement .avance {
         display: block;
-        width: 10%;
+        width: 100%;
         height: 100%;
         border-radius: 2px;
         background: #f2b33d;
-        transition: width 0.3s ease-out;
+        transform-origin: left center;
+        transform: scaleX(0.9);
+        animation: lancement-remplir 4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+      }
+      #lancement.fini .avance {
+        transform: scaleX(1);
+        animation: none;
+      }
+      @keyframes lancement-remplir {
+        from {
+          transform: scaleX(0.05);
+        }
+        to {
+          transform: scaleX(0.9);
+        }
       }
       #lancement.fini {
         opacity: 0;
@@ -79,10 +97,16 @@
         color: #e8eef7;
       }
       @media (prefers-reduced-motion: reduce) {
-        #lancement,
-        #lancement .avance {
+        #lancement {
           transition: none;
-          animation: none;
+        }
+        /* nid.css coupe toutes les animations (!important) avec « Réduire les animations » : la barre
+           de chargement en est exclue, sinon elle reste figée sur iPhone. */
+        #lancement .avance {
+          animation: lancement-remplir 4s cubic-bezier(0.2, 0.7, 0.3, 1) both !important;
+        }
+        #lancement.fini .avance {
+          animation: none !important;
         }
       }
     </style>
@@ -95,8 +119,7 @@
       <span class="barre" aria-hidden="true"><span class="avance"></span></span>
     </div>
     <script>
-      // Écran de lancement : pas après une mise à jour (rechargement voulu, spec 012) ; sinon la barre
-      // avance doucement vers 90 % en attendant le code et le foyer (main.tsx la termine).
+      // Écran de lancement : pas après une mise à jour (rechargement voulu, décision 98).
       (function () {
         var l = document.getElementById('lancement');
         try {
@@ -106,14 +129,6 @@
             return;
           }
         } catch (e) {}
-        var barre = l.querySelector('.avance');
-        var avance = 10;
-        var minuterie = setInterval(function () {
-          if (!l.isConnected || l.dataset.fin) return clearInterval(minuterie);
-          var cible = Number(l.dataset.cible || 90);
-          avance += (cible - avance) * 0.12;
-          barre.style.width = avance.toFixed(1) + '%';
-        }, 120);
       })();
     </script>
     <div id="app"></div>

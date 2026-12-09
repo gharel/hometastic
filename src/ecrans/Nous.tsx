@@ -190,6 +190,7 @@ export function Nous() {
           <Icone nom="corbeille" />
           Effacer toutes les données
         </button>
+        <p class="aide version">Version du {__VERSION__}</p>
       </section>
     </section>
   );

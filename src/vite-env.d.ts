@@ -15,3 +15,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Date du build et commit (vite.config.ts), affichés en bas de Nous. */
+declare const __VERSION__: string;

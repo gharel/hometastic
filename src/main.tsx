@@ -32,21 +32,10 @@ render(<Coque />, montage);
 
 // Écran de lancement (index.html) : retiré en fondu dès que le foyer est chargé, au plus tard après 10 s.
 const lancement = document.getElementById('lancement');
-const barreLancement = lancement?.querySelector<HTMLElement>('.avance');
-/** Avance la barre d’au moins `pourcent` ; le script d’index.html continue vers 95 % en attendant. */
-const avancer = (pourcent: number) => {
-  if (!lancement || !barreLancement) return;
-  lancement.dataset['cible'] = '95';
-  if (Number.parseFloat(barreLancement.style.width || '0') < pourcent)
-    barreLancement.style.width = `${pourcent}%`;
-};
-// Code chargé : la barre passe au moins à 50 %.
-avancer(50);
 function retirerLancement() {
   if (!lancement?.isConnected || lancement.dataset['fin']) return;
   lancement.dataset['fin'] = '1';
-  avancer(100);
-  // La barre se remplit pendant que l’écran s’efface.
+  // La barre se remplit (index.html) pendant que l’écran s’efface.
   lancement.setAttribute('aria-hidden', 'true');
   lancement.classList.add('fini');
   setTimeout(() => lancement.remove(), 300);
@@ -65,8 +54,6 @@ async function choisirStockage(): Promise<Stockage> {
 }
 
 void choisirStockage().then((s) => {
-  // Stockage ouvert : reste à lire le foyer.
-  avancer(75);
   return demarrer(new Depot(s));
 });
 
