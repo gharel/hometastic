@@ -115,7 +115,7 @@ test('tâches : tri partagé (alphabétique, libre) sur À faire et dans un proj
   ] as const) {
     await ouvrirAjout(page, 'Tâche');
     await page.getByLabel('Quoi').fill(titre);
-    await page.getByLabel('Quand').fill(dansJours(j));
+    await page.getByLabel('Autre date').fill(dansJours(j));
     await enregistrer(page);
   }
   await aller(page, 'À faire');

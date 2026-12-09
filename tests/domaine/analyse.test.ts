@@ -10,6 +10,7 @@ import {
   frequenceMensuelle,
   historiqueMois,
   nomDuMois,
+  tableauDuMois,
 } from '../../src/domaine/analyse';
 import {
   DOMAINES,
@@ -21,7 +22,7 @@ import {
   penibiliteDe,
 } from '../../src/domaine/durees';
 import { habitudesCourantes } from '../../src/domaine/habitudes';
-import { partsDesEtapes, terminerTache } from '../../src/domaine/recurrence';
+import { attribuerPassage, faitPar, partsDesEtapes, terminerTache } from '../../src/domaine/recurrence';
 import type { Article, Habitude, Membre, Tache } from '../../src/domaine/types';
 import fluent from '../../src/icones/fluent.json';
 
@@ -360,5 +361,50 @@ describe('détail du mois (spec 013)', () => {
       ['Grand ménage', 180],
       ['Toilettes', 30],
     ]);
+  });
+});
+
+describe('tâche faite à plusieurs (spec 014)', () => {
+  const sansCourses = new Set<string>();
+  it('le temps est partagé à parts égales entre ceux qui l’ont faite', () => {
+    const t = terminerTache(tache({ titre: 'Grand ménage', duree: 120 }), '2026-12-05', 'a', undefined, [
+      's',
+      'a',
+    ]);
+    expect(t.faite && faitPar(t.faite)).toEqual(['a', 's']);
+    const liste = activites([t], [], sansCourses);
+    expect(liste.map((x) => [x.membreId, x.minutes, x.partage])).toEqual([
+      ['a', 60, true],
+      ['s', 60, true],
+    ]);
+  });
+
+  it('un passage se réattribue, et les parts d’étapes ne s’appliquent plus', () => {
+    const t = tache({
+      titre: 'Lessive',
+      recurrence: { type: 'calendaire', unite: 'semaine', intervalle: 1 },
+      historique: [{ par: 'a', le: '2026-12-01', parts: { a: 25 } }],
+    });
+    const suite = attribuerPassage(t, 0, ['s', 'a']);
+    expect(suite.historique[0]).toMatchObject({ par: 's', avec: ['a'], parts: undefined });
+    const seul = attribuerPassage(suite, 0, ['s']);
+    expect(seul.historique[0]?.avec).toBeUndefined();
+    const faite = attribuerPassage(tache({ faite: { par: 'a', le: '2026-12-02' } }), -1, ['s']);
+    expect(faite.faite?.par).toBe('s');
+  });
+
+  it('tableau par tâche : une colonne par personne, plus gros écarts d’abord', () => {
+    const taches = [
+      terminerTache(tache({ titre: 'Grand ménage', duree: 120 }), '2026-12-05', 's'),
+      terminerTache(tache({ titre: 'Repas', duree: 30 }), '2026-12-05', 'a'),
+      terminerTache(tache({ titre: 'Vaisselle', duree: 20 }), '2026-12-06', 'a', undefined, ['s']),
+    ];
+    const lignes = tableauDuMois('2026-12', MEMBRES, activites(taches, [], sansCourses));
+    expect(lignes.map((l) => l.titre)).toEqual(['Grand ménage', 'Repas', 'Vaisselle']);
+    expect(lignes[0]?.parMembre['s']).toMatchObject({ minutes: 120, fois: 1 });
+    expect(lignes[0]?.parMembre['a']).toMatchObject({ minutes: 0, fois: 0 });
+    expect(lignes[2]?.parMembre['a']).toMatchObject({ minutes: 10, partagees: 1 });
+    expect(lignes[2]?.ecart).toBe(0);
+    expect(tableauDuMois('2026-11', MEMBRES, activites(taches, [], sansCourses))).toEqual([]);
   });
 });

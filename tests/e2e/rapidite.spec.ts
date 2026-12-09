@@ -171,7 +171,7 @@ test('À faire : glisser pour terminer ou reporter, dates lisibles, filtres sur 
   ] as const) {
     await ouvrirAjout(page, 'Tâche');
     await page.getByLabel('Quoi').fill(titre);
-    await page.getByLabel('Quand').fill(dansJours(jours));
+    await page.getByLabel('Autre date').fill(dansJours(jours));
     await enregistrer(page);
   }
   await aller(page, 'À faire');
@@ -210,7 +210,7 @@ test('Nouvelle tâche : raccourcis, saisie rapide, plus d’options et étapes',
   await expect(feuille.locator('details.plus-options')).not.toHaveAttribute('open', '');
   await feuille.getByLabel('Quoi').fill('Faire le plein');
   await feuille.getByRole('button', { name: 'Demain' }).click();
-  await expect(feuille.getByLabel('Quand')).toHaveValue(dansJours(1));
+  await expect(feuille.getByLabel('Autre date')).toHaveValue(dansJours(1));
   await sansViolation(page, 'feuille de tâche');
   await enregistrer(page);
 

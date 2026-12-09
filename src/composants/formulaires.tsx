@@ -24,6 +24,8 @@ import {
   supprimerListe,
   supprimerProjet,
   supprimerTache,
+  attribuerTache,
+  basculerTache,
   changerTriListe,
   changerTriTaches,
 } from '../app/actions';
@@ -62,7 +64,7 @@ import { modelePour } from '../domaine/modeles';
 import { formatMontant, lireMontant } from '../domaine/montants';
 import { CATEGORIES_SORTIE, dateAchatBillets } from '../domaine/sorties';
 import { LIBELLES_REPORT, dateDeReport, formatJour, type Report } from '../domaine/dates';
-import { decrireRecurrence } from '../domaine/recurrence';
+import { decrireRecurrence, faitPar } from '../domaine/recurrence';
 import { ChoixRepetition } from './repetition';
 import { analyserTache, saisieComprise } from '../domaine/saisie-tache';
 import { LIBELLES_TRI_ARTICLES, LIBELLES_TRI_TACHES, type TriArticles, type TriTaches } from '../domaine/tri';
@@ -77,6 +79,7 @@ import type {
   Entree,
   Etape,
   Fiche,
+  IdMembre,
   Liste,
   Membre,
   Projet,
@@ -131,6 +134,7 @@ function Choix<T extends string>({
   );
 }
 
+/** Bas de feuille toujours visible : Enregistrer en pleine largeur, Supprimer en retrait (spec 014). */
 function Boutons({ supprimer }: { supprimer?: (() => void) | undefined }) {
   return (
     <div class="boutons-feuille">
@@ -138,7 +142,7 @@ function Boutons({ supprimer }: { supprimer?: (() => void) | undefined }) {
         Enregistrer
       </button>
       {supprimer && (
-        <button type="button" class="bouton bouton-danger" onClick={supprimer}>
+        <button type="button" class="bouton bouton-fantome bouton-supprimer" onClick={supprimer}>
           <Icone nom="corbeille" />
           Supprimer
         </button>
@@ -286,10 +290,13 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
     setNouvelleEtape('');
   };
 
-  const enregistrer = (e: Event) => {
-    e.preventDefault();
+  // Fait par (spec 014) : moi d’office, plusieurs possibles.
+  const [qui, setQui] = useState<IdMembre[]>(moi.value ? [moi.value.id] : []);
+
+  /** La tâche telle que saisie, ou rien sans titre. */
+  const construire = (): Tache | undefined => {
     const titreFinal = (comprise?.titre || titre).trim();
-    if (!titreFinal) return;
+    if (!titreFinal) return undefined;
     let recurrence = repetition;
     if (recurrence?.type === 'kilometrage' && !vehicule) recurrence = undefined;
     let date = echeance || comprise?.echeance || undefined;
@@ -317,7 +324,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
         { id: nouvelId(), titre: 'Lancer la machine', fait: false },
         { id: nouvelId(), titre: 'Étendre le linge', fait: false },
       );
-    void enregistrerTache({
+    return {
       ...base,
       titre: titreFinal,
       note: note.trim() || undefined,
@@ -333,17 +340,113 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
       duree: lireEntier(duree) || undefined,
       penibilite: penibilite || undefined,
       sousTaches: etapesFinales.length ? etapesFinales : undefined,
-    });
+    };
+  };
+
+  const enregistrer = (e: Event) => {
+    e.preventDefault();
+    const t = construire();
+    if (!t) return;
+    void enregistrerTache(t);
     fermer();
   };
 
+  /** Terminer depuis la fiche : les changements saisis sont gardés. */
+  const terminer = () => {
+    const t = construire();
+    if (!t) return;
+    void enregistrerTache(t).then(() => basculerTache(t, auj, qui));
+    fermer();
+  };
+  const nomDe = (id: IdMembre | undefined) => membres.value.find((m) => m.id === id)?.nom ?? '';
+  const passages = tache
+    ? [
+        ...tache.historique.map((p, index) => ({ p, index })),
+        ...(tache.faite ? [{ p: tache.faite, index: -1 }] : []),
+      ]
+        .reverse()
+        .slice(0, 10)
+    : [];
+  const apprises = dureesApprises(taches.value);
+
+  const blocEtapes = (
+    <fieldset class="etapes">
+      <legend class="legende">Étapes</legend>
+      {etapes.length > 0 && (
+        <ul>
+          {etapes.map((et) => (
+            <li key={et.id}>
+              <label class="case-a-cocher">
+                <input
+                  type="checkbox"
+                  checked={et.fait}
+                  onChange={(e) =>
+                    setEtapes(
+                      etapes.map((x) =>
+                        x.id === et.id
+                          ? {
+                              ...x,
+                              fait: e.currentTarget.checked,
+                              // Qui l’a cochée : sa part dans l’analyse (spec 013).
+                              par: e.currentTarget.checked ? moi.value?.id : undefined,
+                            }
+                          : x,
+                      ),
+                    )
+                  }
+                />
+                <span>
+                  {et.titre}
+                  {et.fait && et.par && membres.value.length > 1 && <small>par {nomDe(et.par)}</small>}
+                </span>
+              </label>
+              <button
+                type="button"
+                class="bouton bouton-icone"
+                aria-label={`Retirer l’étape : ${et.titre}`}
+                onClick={() => setEtapes(etapes.filter((x) => x.id !== et.id))}
+              >
+                <Icone nom="croix" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="saisie-article">
+        <label class="vh" for="tache-etape">
+          Nouvelle étape
+        </label>
+        <input
+          id="tache-etape"
+          class="champ"
+          value={nouvelleEtape}
+          placeholder="Ajouter une étape"
+          onInput={(e) => setNouvelleEtape(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            ajouterEtape();
+          }}
+        />
+        <button
+          type="button"
+          class="bouton bouton-icone-plein bouton-plein"
+          aria-label="Ajouter l’étape"
+          onClick={ajouterEtape}
+        >
+          <Icone nom="plus" />
+        </button>
+      </div>
+    </fieldset>
+  );
+
   return (
     <Feuille titre={tache ? 'Modifier la tâche' : 'Nouvelle tâche'}>
-      <form class="formulaire" onSubmit={enregistrer}>
+      <form class="formulaire fiche-tache" onSubmit={enregistrer}>
         <Champ id="tache-titre" libelle="Quoi">
           <input
             id="tache-titre"
-            class="champ"
+            class="champ champ-titre"
             required
             value={titre}
             placeholder={tache ? 'Prendre rendez-vous au garage' : 'RDV garage vendredi à 14h @Hélène'}
@@ -370,54 +473,137 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
             </button>
           </p>
         )}
-        <Champ id="tache-date" libelle="Quand">
-          <input
-            id="tache-date"
-            class="champ"
-            type="date"
-            value={echeance}
-            onInput={(e) => setEcheance(e.currentTarget.value)}
+        {tache && (
+          <section class="bloc-faite" aria-labelledby="tache-faite-titre">
+            <h3 id="tache-faite-titre" class="bloc-titre">
+              {tache.faite ? 'Faite' : 'C’est fait ?'}
+            </h3>
+            {tache.faite ? (
+              <div class="bloc-faite-ligne">
+                <p>
+                  {formatJour(tache.faite.le, auj)}
+                  {faitPar(tache.faite).length > 0 && `, par ${faitPar(tache.faite).map(nomDe).join(' et ')}`}
+                </p>
+                <button
+                  type="button"
+                  class="bouton bouton-contour"
+                  onClick={() => {
+                    void basculerTache(tache, auj);
+                    fermer();
+                  }}
+                >
+                  À refaire
+                </button>
+              </div>
+            ) : (
+              <>
+                {membres.value.length > 1 && <ChoixPersonnes qui={qui} changer={setQui} />}
+                <button
+                  type="button"
+                  class="bouton bouton-plein bouton-terminer"
+                  disabled={!qui.length && membres.value.length > 1}
+                  onClick={terminer}
+                >
+                  <Icone nom="valider" />
+                  Terminer
+                </button>
+              </>
+            )}
+          </section>
+        )}
+        <section class="bloc-fiche" aria-labelledby="tache-quand-titre">
+          <h3 id="tache-quand-titre" class="bloc-titre">
+            Quand
+          </h3>
+          <div class="raccourcis-date" role="group" aria-label="Raccourcis de date">
+            {raccourcis.map(([libelle, date]) => (
+              <button
+                key={libelle}
+                type="button"
+                class="pilule"
+                aria-pressed={echeance === date ? 'true' : 'false'}
+                onClick={() => setEcheance(echeance === date ? '' : date)}
+              >
+                {libelle}
+              </button>
+            ))}
+          </div>
+          <Champ id="tache-date" libelle="Autre date">
+            <input
+              id="tache-date"
+              class="champ"
+              type="date"
+              value={echeance}
+              onInput={(e) => setEcheance(e.currentTarget.value)}
+            />
+          </Champ>
+          <ChoixHeure valeur={heure} changer={setHeure} />
+          <ChoixRepetition
+            valeur={repetition}
+            changer={(v) => {
+              setRecurrenceChoisie(v);
+              setRepetitionTouchee(true);
+            }}
+            echeance={echeance || comprise?.echeance || auj}
+            vehicule={vehicule}
           />
-        </Champ>
-        <div class="raccourcis-date" role="group" aria-label="Raccourcis de date">
-          {raccourcis.map(([libelle, date]) => (
-            <button
-              key={libelle}
-              type="button"
-              class="pilule"
-              aria-pressed={echeance === date ? 'true' : 'false'}
-              onClick={() => setEcheance(echeance === date ? '' : date)}
-            >
-              {libelle}
-            </button>
-          ))}
-        </div>
-        <ChoixHeure valeur={heure} changer={setHeure} />
-        <ChoixRepetition
-          valeur={repetition}
-          changer={(v) => {
-            setRecurrenceChoisie(v);
-            setRepetitionTouchee(true);
-          }}
-          echeance={echeance || comprise?.echeance || auj}
-          vehicule={vehicule}
-        />
-        <Choix
-          nom="tache-pour"
-          legende="Pour"
-          valeur={assignation}
-          options={options}
-          changer={(v) => {
-            setAssignation(v);
-            setAssignationChoisie(true);
-          }}
-        />
-        <details class="plus-options" open={avecOptions}>
+        </section>
+        <section class="bloc-fiche">
+          <Choix
+            nom="tache-pour"
+            legende="Pour"
+            valeur={assignation}
+            options={options}
+            changer={(v) => {
+              setAssignation(v);
+              setAssignationChoisie(true);
+            }}
+          />
+        </section>
+        {etapes.length > 0 && <section class="bloc-fiche">{blocEtapes}</section>}
+        <details class="plus-options bloc-fiche" open={avecOptions && !etapes.length}>
           <summary>
-            Plus d’options
+            Détails
+            <span class="resume-details">
+              {formatDuree(lireEntier(duree) || minutesEstimees)} ·{' '}
+              {PENIBILITES[penibilite || estimation.penibilite].nom.toLowerCase()}
+            </span>
             <Icone nom="chevronDroite" />
           </summary>
           <div class="options-corps">
+            {etapes.length === 0 && blocEtapes}
+            <div class="deux-champs">
+              <Champ id="tache-duree" libelle="Durée (min)">
+                <input
+                  id="tache-duree"
+                  class="champ"
+                  inputMode="numeric"
+                  value={duree}
+                  placeholder={`${minutesEstimees}`}
+                  aria-describedby="tache-duree-aide"
+                  onInput={(e) => setDuree(e.currentTarget.value)}
+                />
+              </Champ>
+              <Champ id="tache-penibilite" libelle="Pénibilité">
+                <select
+                  id="tache-penibilite"
+                  class="champ"
+                  value={penibilite}
+                  onChange={(e) => setPenibilite(e.currentTarget.value as Penibilite | '')}
+                >
+                  <option value="">Devinée : {PENIBILITES[estimation.penibilite].nom.toLowerCase()}</option>
+                  {(Object.keys(PENIBILITES) as Penibilite[]).map((p) => (
+                    <option key={p} value={p}>
+                      {PENIBILITES[p].nom}
+                    </option>
+                  ))}
+                </select>
+              </Champ>
+            </div>
+            <p class="aide" id="tache-duree-aide">
+              Estimée à {formatDuree(minutesEstimees)} ({DOMAINES[estimation.domaine].nom.toLowerCase()}) ; la
+              pénibilité compte dans l’équilibre du foyer.
+            </p>
             <Champ id="tache-lien" libelle="Rattachée à">
               <select
                 id="tache-lien"
@@ -460,99 +646,6 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
                 />
               </Champ>
             )}
-            <fieldset class="etapes">
-              <legend class="legende">Étapes</legend>
-              {etapes.length > 0 && (
-                <ul>
-                  {etapes.map((et) => (
-                    <li key={et.id}>
-                      <label class="case-a-cocher">
-                        <input
-                          type="checkbox"
-                          checked={et.fait}
-                          onChange={(e) =>
-                            setEtapes(
-                              etapes.map((x) =>
-                                x.id === et.id
-                                  ? {
-                                      ...x,
-                                      fait: e.currentTarget.checked,
-                                      // Qui l’a cochée : sa part dans l’analyse (spec 013).
-                                      par: e.currentTarget.checked ? moi.value?.id : undefined,
-                                    }
-                                  : x,
-                              ),
-                            )
-                          }
-                        />
-                        <span>{et.titre}</span>
-                      </label>
-                      <button
-                        type="button"
-                        class="bouton bouton-icone"
-                        aria-label={`Retirer l’étape : ${et.titre}`}
-                        onClick={() => setEtapes(etapes.filter((x) => x.id !== et.id))}
-                      >
-                        <Icone nom="croix" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div class="saisie-article">
-                <label class="vh" for="tache-etape">
-                  Nouvelle étape
-                </label>
-                <input
-                  id="tache-etape"
-                  class="champ"
-                  value={nouvelleEtape}
-                  placeholder="Ajouter une étape"
-                  onInput={(e) => setNouvelleEtape(e.currentTarget.value)}
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter') return;
-                    e.preventDefault();
-                    ajouterEtape();
-                  }}
-                />
-                <button
-                  type="button"
-                  class="bouton bouton-icone-plein bouton-plein"
-                  aria-label="Ajouter l’étape"
-                  onClick={ajouterEtape}
-                >
-                  <Icone nom="plus" />
-                </button>
-              </div>
-            </fieldset>
-            <Champ
-              id="tache-duree"
-              libelle={`Durée (min) : estimée à ${formatDuree(minutesEstimees)} (${DOMAINES[estimation.domaine].nom.toLowerCase()})`}
-            >
-              <input
-                id="tache-duree"
-                class="champ"
-                inputMode="numeric"
-                value={duree}
-                placeholder={`${minutesEstimees}`}
-                onInput={(e) => setDuree(e.currentTarget.value)}
-              />
-            </Champ>
-            <Champ id="tache-penibilite" libelle="Pénibilité (compte dans l’équilibre du foyer)">
-              <select
-                id="tache-penibilite"
-                class="champ"
-                value={penibilite}
-                onChange={(e) => setPenibilite(e.currentTarget.value as Penibilite | '')}
-              >
-                <option value="">Devinée : {PENIBILITES[estimation.penibilite].nom.toLowerCase()}</option>
-                {(Object.keys(PENIBILITES) as Penibilite[]).map((p) => (
-                  <option key={p} value={p}>
-                    {PENIBILITES[p].nom}
-                  </option>
-                ))}
-              </select>
-            </Champ>
             <Champ
               id="tache-montant"
               libelle={`Montant (${devise.value === 'XPF' ? 'F' : '€'}), facultatif${ficheChoisie ? ' : noté dans l’historique à chaque fois' : ''}`}
@@ -583,6 +676,37 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
             </label>
           </div>
         </details>
+        {tache && passages.length > 0 && (
+          <section class="bloc-fiche passages" aria-labelledby="tache-passages-titre">
+            <h3 id="tache-passages-titre" class="bloc-titre">
+              Dernières fois
+            </h3>
+            <ul>
+              {passages.map(({ p, index }) => {
+                const quand = formatJour(p.le, auj);
+                return (
+                  <li key={`${index}-${p.le}`}>
+                    <span class="passage-quand">{quand}</span>
+                    <span class="passage-qui">{faitPar(p).map(nomDe).join(' et ') || 'Quelqu’un'}</span>
+                    <span class="passage-duree">
+                      {formatDuree(p.duree ?? estimerDuree(tache.titre, apprises))}
+                    </span>
+                    {membres.value.length > 1 && (
+                      <button
+                        type="button"
+                        class="bouton bouton-icone"
+                        aria-label={`Qui l’a fait, ${quand}`}
+                        onClick={() => ouvrir({ type: 'faitPar', tacheId: tache.id, index })}
+                      >
+                        <Icone nom="crayon" />
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         <Boutons
           supprimer={
             tache
@@ -595,6 +719,62 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
               : undefined
           }
         />
+      </form>
+    </Feuille>
+  );
+}
+
+/** Pastilles « Fait par » : plusieurs personnes possibles (spec 014). */
+function ChoixPersonnes({ qui, changer }: { qui: IdMembre[]; changer: (v: IdMembre[]) => void }) {
+  return (
+    <div class="champ-groupe">
+      <span class="etiquette" id="fait-par-libelle">
+        Fait par
+      </span>
+      <div class="raccourcis-date fait-par" role="group" aria-labelledby="fait-par-libelle">
+        {membres.value.map((m) => {
+          const oui = qui.includes(m.id);
+          return (
+            <button
+              key={m.id}
+              type="button"
+              class="pilule"
+              aria-pressed={oui ? 'true' : 'false'}
+              onClick={() => changer(oui ? qui.filter((x) => x !== m.id) : [...qui, m.id])}
+            >
+              {oui && <Icone nom="valider" />}
+              {m.nom}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Qui a fait un passage déjà noté (spec 014) : le temps est partagé à parts égales. */
+function FormFaitPar({ tacheId, index }: { tacheId: string; index: number }) {
+  const tache = taches.value.find((t) => t.id === tacheId);
+  const passage = tache ? (index < 0 ? tache.faite : tache.historique[index]) : undefined;
+  const [qui, setQui] = useState<IdMembre[]>(passage ? faitPar(passage) : []);
+  if (!tache || !passage) return null;
+  return (
+    <Feuille titre="Qui l’a fait ?">
+      <form
+        class="formulaire"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!qui.length) return;
+          void attribuerTache(tache, index, qui);
+          fermer();
+        }}
+      >
+        <p class="aide">
+          « {tache.titre} », {formatJour(passage.le, aujourdhui.value)}
+          <br />À plusieurs, le temps est partagé à parts égales dans l’analyse.
+        </p>
+        <ChoixPersonnes qui={qui} changer={setQui} />
+        <Boutons />
       </form>
     </Feuille>
   );
@@ -1811,6 +1991,8 @@ export function Feuilles() {
       return <MenuAjout />;
     case 'tache':
       return <FormTache tache={f.tache} defauts={f.defauts} />;
+    case 'faitPar':
+      return <FormFaitPar key={`${f.tacheId}-${f.index}`} tacheId={f.tacheId} index={f.index} />;
     case 'liste':
       return <FormListe liste={f.liste} defauts={f.defauts} />;
     case 'article':

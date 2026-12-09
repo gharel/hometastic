@@ -15,7 +15,7 @@ import {
 import { bilanCourses, coursesEnCours, decrireBilan } from '../domaine/courses';
 import { LIBELLES_REPORT, dateDeReport, type Report } from '../domaine/dates';
 import { VALISE_DE_BASE, modelePour, nomValise, preparatifsVoyage, tachesDuModele } from '../domaine/modeles';
-import { rouvrirTache, terminerTache } from '../domaine/recurrence';
+import { attribuerPassage, rouvrirTache, terminerTache } from '../domaine/recurrence';
 import { dateAchatBillets, devinerCategorie } from '../domaine/sorties';
 import type {
   Article,
@@ -40,7 +40,9 @@ import {
   foyer,
   habitudes,
   listes,
+  membres,
   moi,
+  ouvrir,
   taches,
 } from './etat';
 import { etatSynchro } from '../donnees/synchro/synchro';
@@ -341,7 +343,8 @@ export async function enregistrerTache(tache: Tache) {
 }
 
 /** Termine (ou rouvre) une tâche ; « Annuler » remet la tâche, l’historique et la sortie liée comme avant. */
-export async function basculerTache(tache: Tache, aujourdhui: string) {
+/** Coche ou décoche une tâche ; `qui` : ceux qui l’ont faite (le premier note le passage), sinon moi. */
+export async function basculerTache(tache: Tache, aujourdhui: string, qui: readonly IdMembre[] = []) {
   if (tache.faite) {
     await depot().mettre('taches', rouvrirTache(tache));
     annoncer(`« ${tache.titre} » à refaire`);
@@ -349,7 +352,8 @@ export async function basculerTache(tache: Tache, aujourdhui: string) {
   }
   let entreeId: string | undefined;
   const km = tache.ficheId ? fiches.value.find((f) => f.id === tache.ficheId)?.km?.valeur : undefined;
-  const suite = terminerTache(tache, aujourdhui, moi.value?.id, km);
+  const [par = moi.value?.id, ...avec] = qui;
+  const suite = terminerTache(tache, aujourdhui, par, km, avec);
   await depot().mettre('taches', suite);
   // Un virement ou un paiement fait laisse une trace datée dans l’historique de la fiche.
   if (tache.ficheId && tache.montant !== undefined)
@@ -360,7 +364,7 @@ export async function basculerTache(tache: Tache, aujourdhui: string) {
       titre: tache.titre,
       cout: tache.montant,
       sante: tache.sante,
-      par: moi.value?.id,
+      par,
     });
   // Billets achetés : la sortie liée passe à « acheté ».
   const sortie = articles.value.find((a) => a.tacheId === tache.id);
@@ -375,7 +379,26 @@ export async function basculerTache(tache: Tache, aujourdhui: string) {
         if (sortie) await depot().mettre('articles', sortie);
       },
     },
+    // Faite à plusieurs (spec 014) : choisir qui a aidé, si personne n’a été indiqué.
+    membres.value.length > 1 && !qui.length
+      ? {
+          libelle: 'À plusieurs ?',
+          faire: () => {
+            const t = taches.value.find((x) => x.id === tache.id);
+            if (!t) return;
+            ouvrir({ type: 'faitPar', tacheId: t.id, index: t.faite ? -1 : t.historique.length - 1 });
+          },
+        }
+      : undefined,
   );
+}
+
+/** Réattribue un passage d’une tâche (spec 014). */
+export async function attribuerTache(tache: Tache, index: number, qui: readonly IdMembre[]) {
+  if (!qui.length) return;
+  await depot().mettre('taches', attribuerPassage(tache, index, qui));
+  const noms = qui.map((id) => membres.value.find((m) => m.id === id)?.nom ?? '').filter(Boolean);
+  annoncer(`« ${tache.titre} » : fait par ${noms.join(' et ')}`);
 }
 
 /** Reporte une tâche (glisser vers la gauche) ; « Annuler » remet l’ancienne échéance. */

@@ -67,7 +67,7 @@ test('Liste : courses à tuiles, cocher, remettre, liste à cocher', async ({ pa
 test('Tâche : création, récurrence, assignation, filtre', async ({ page }) => {
   await ouvrirAjout(page, 'Tâche');
   await page.getByLabel('Quoi').fill('Payer la facture d’eau');
-  await page.getByLabel('Quand').fill(aujourdhui());
+  await page.getByLabel('Autre date').fill(aujourdhui());
   await page.getByRole('radio', { name: 'Hélène' }).check();
   await plusDOptions(page);
   await page.getByLabel('Répéter').selectOption('mois');
@@ -152,7 +152,7 @@ test('Fiche : véhicule (kilométrage, échéance au km, historique) et personne
 
   await page.getByRole('button', { name: 'Échéance' }).click();
   await page.getByLabel('Quoi').fill('Pédiatre');
-  await page.getByLabel('Quand').fill(dansJours(10));
+  await page.getByLabel('Autre date').fill(dansJours(10));
   await enregistrer(page);
   await expect(page.getByText('Pédiatre')).toBeVisible();
 

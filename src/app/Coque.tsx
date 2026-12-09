@@ -111,6 +111,18 @@ function Annonce() {
           {a.action.libelle}
         </button>
       )}
+      {a?.autre && (
+        <button
+          type="button"
+          class="toast-action"
+          onClick={() => {
+            setVisible(false);
+            void a.autre?.faire();
+          }}
+        >
+          {a.autre.libelle}
+        </button>
+      )}
     </div>
   );
 }

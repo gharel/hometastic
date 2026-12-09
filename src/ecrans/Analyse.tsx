@@ -15,10 +15,10 @@ import {
   activitesHabitudes,
   bilanDuMois,
   detailDuMois,
-  differences,
   equilibrer,
   historiqueMois,
   nomDuMois,
+  tableauDuMois,
   type Piste,
 } from '../domaine/analyse';
 import { ajouterMois } from '../domaine/dates';
@@ -26,6 +26,9 @@ import { DOMAINES, PENIBILITES, estimer, formatDuree } from '../domaine/durees';
 import { que } from '../domaine/francais';
 import { decrireRecurrence } from '../domaine/recurrence';
 import type { Habitude, IdMembre, Membre } from '../domaine/types';
+
+/** Lignes du tableau « Tâche par tâche » montrées d’abord. */
+const LIGNES_TABLEAU = 8;
 
 const pourcent = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
@@ -56,27 +59,24 @@ function Partage({ valeurs }: { valeurs: Record<IdMembre, number> }) {
 function LignePiste({ piste, vers }: { piste: Piste; vers: Membre }) {
   const t = piste.tache;
   return (
-    <li>
-      <div class="ligne">
-        <Icone nom="repeter" />
-        <span>
-          <strong>{t.titre}</strong>
-          <span class="sous">
-            {t.recurrence ? decrireRecurrence(t.recurrence) : ''} · environ{' '}
-            {formatDuree(piste.minutesParMois)} par mois
-          </span>
+    <li class="carte piste">
+      <span class="piste-texte">
+        <strong>{t.titre}</strong>
+        <span class="sous">
+          {t.recurrence ? `${decrireRecurrence(t.recurrence)}, ` : ''}environ{' '}
+          {formatDuree(piste.minutesParMois)} par mois
         </span>
-        <button
-          type="button"
-          class="bouton bouton-petit"
-          onClick={async () => {
-            await enregistrerTache({ ...t, assignation: vers.id });
-            annoncer(`« ${t.titre} » confiée à ${vers.nom}`);
-          }}
-        >
-          Confier à {vers.nom}
-        </button>
-      </div>
+      </span>
+      <button
+        type="button"
+        class="bouton bouton-contour bouton-petit"
+        onClick={async () => {
+          await enregistrerTache({ ...t, assignation: vers.id });
+          annoncer(`« ${t.titre} » confiée à ${vers.nom}`);
+        }}
+      >
+        Confier à {vers.nom}
+      </button>
     </li>
   );
 }
@@ -201,10 +201,8 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
   const historique = historiqueMois(moisVu, 6, ms, liste);
   const equilibre = equilibrer(bilan, taches.value);
   const detail = detailDuMois(moisVu, liste);
-  const ecarts =
-    equilibre.plusCharge && equilibre.moinsCharge
-      ? differences(detail, equilibre.plusCharge, equilibre.moinsCharge)
-      : [];
+  const tableau = tableauDuMois(moisVu, ms, liste);
+  const [toutVoir, setToutVoir] = useState(false);
   const nom = (id: IdMembre | undefined) => ms.find((m) => m.id === id)?.nom ?? '';
   const moinsCharge = ms.find((m) => m.id === equilibre.moinsCharge);
   const precedent = ajouterMois(`${moisVu}-01`, -1).slice(0, 7);
@@ -244,7 +242,7 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
       </div>
 
       <section class="bloc" aria-labelledby="t-temps">
-        <BlocTete titre="Qui fait quoi" id="t-temps">
+        <BlocTete titre="Ce mois-ci" id="t-temps">
           <span class="mono">{formatDuree(bilan.totalMinutes)} en tout</span>
         </BlocTete>
         {bilan.totalMinutes === 0 ? (
@@ -253,66 +251,153 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
             d’après vos habitudes.
           </Vide>
         ) : (
-          <div class="carte analyse-carte">
-            <Partage valeurs={charge} />
-            <ul class="legende-membres">
-              {bilan.membres.map((b) => (
-                <li key={b.membreId}>
-                  <span
-                    class={`pastille-membre ${ms.find((m) => m.id === b.membreId)?.couleur ?? ''}`}
-                    aria-hidden="true"
-                  />
-                  <strong>{nom(b.membreId)}</strong> {formatDuree(b.minutes)}
-                  {b.minutesHabitudes > 0 && `, dont ${formatDuree(b.minutesHabitudes)} d’habitudes`} · charge{' '}
-                  {formatDuree(b.charge)} ·{' '}
-                  {b.passages ? pluriel(b.passages, 'tâche cochée', 'tâches cochées') : 'aucune tâche cochée'}
-                </li>
-              ))}
+          <>
+            <ul class="cartes-membres">
+              {bilan.membres.map((b) => {
+                const m = ms.find((x) => x.id === b.membreId);
+                return (
+                  <li key={b.membreId} class="carte carte-membre">
+                    <span class="carte-membre-nom">
+                      <span class={`pastille-membre ${m?.couleur ?? ''}`} aria-hidden="true" />
+                      {m?.nom}
+                    </span>
+                    <strong class="carte-membre-chiffre">{formatDuree(b.minutes)}</strong>
+                    <span class="sous">Charge {formatDuree(b.charge)}</span>
+                    <span class="sous">
+                      {b.passages
+                        ? pluriel(b.passages, 'tâche cochée', 'tâches cochées')
+                        : 'Aucune tâche cochée'}
+                      {b.minutesHabitudes > 0 && `, ${formatDuree(b.minutesHabitudes)} d’habitudes`}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
-          </div>
+            {ms.length > 1 && <Partage valeurs={charge} />}
+            {ms.length > 1 && (
+              <p class="phrase-equilibre">
+                <Illustration nom="balance-scale" />
+                <span>
+                  {!equilibre.equilibre
+                    ? `${nom(equilibre.plusCharge)} a ${formatDuree(equilibre.ecart)} de charge en plus ${que(nom(equilibre.moinsCharge))} ce mois-ci.`
+                    : equilibre.ecart > 0 &&
+                        bilan.membres.find((m) => m.membreId === equilibre.moinsCharge)?.charge === 0
+                      ? 'Encore peu de temps compté ce mois-ci : trop tôt pour parler d’équilibre.'
+                      : `Plutôt équilibré ce mois-ci. Merci à ${ms.length > 2 ? 'tous' : 'vous deux'}.`}
+                </span>
+              </p>
+            )}
+          </>
         )}
       </section>
 
       {bilan.totalMinutes > 0 && (
         <section class="bloc" aria-labelledby="t-detail">
-          <BlocTete titre="Le détail" id="t-detail">
-            <span class="mono">Tâche par tâche</span>
+          <BlocTete titre="Tâche par tâche" id="t-detail">
+            <span class="mono">Temps passé</span>
           </BlocTete>
-          {ms.map((m) => {
-            const lignes = detail.get(m.id) ?? [];
-            const b = bilan.membres.find((x) => x.membreId === m.id);
-            return (
-              <details key={m.id} class="carte detail-membre">
-                <summary>
-                  <span class={`pastille-membre ${m.couleur}`} aria-hidden="true" />
-                  <strong>{m.nom}</strong>
-                  <span class="sous">
-                    {formatDuree(b?.minutes ?? 0)} · charge {formatDuree(b?.charge ?? 0)}
-                  </span>
-                  <Icone nom="chevronDroite" />
-                </summary>
-                {lignes.length === 0 ? (
-                  <p class="aide">Rien ce mois-ci.</p>
-                ) : (
-                  <ul class="lignes">
-                    {lignes.map((l) => (
-                      <li key={`${l.habitude ? 'h' : 't'}${l.titre}`} class="ligne-detail">
-                        <Illustration nom={DOMAINES[l.domaine].icone} />
-                        <span>
-                          <strong>{l.titre}</strong>
-                          <span class="sous">
-                            {l.habitude ? 'habitude, estimée' : pluriel(l.fois, 'fois', 'fois')}
-                            {l.charge !== l.minutes ? ` · charge ${formatDuree(l.charge)}` : ''}
+          {ms.length <= 3 ? (
+            <>
+              <div class="carte tableau-cadre">
+                <table class={`tableau-taches colonnes-${ms.length}`}>
+                  <caption class="vh">
+                    Temps passé par tâche et par personne, plus gros écarts d’abord
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tâche</th>
+                      {ms.map((m) => (
+                        <th key={m.id} scope="col">
+                          <span class={`pastille-membre ${m.couleur}`} aria-hidden="true" />
+                          {m.nom}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(toutVoir ? tableau : tableau.slice(0, LIGNES_TABLEAU)).map((l) => {
+                      const plusFort = Math.max(...ms.map((m) => l.parMembre[m.id]?.charge ?? 0));
+                      return (
+                        <tr key={`${l.habitude ? 'h' : 't'}${l.titre}`}>
+                          <th scope="row">
+                            <span class="tache-nom">{l.titre}</span>
+                            {l.habitude && <span class="etiquette-habitude">habitude</span>}
+                          </th>
+                          {ms.map((m) => {
+                            const v = l.parMembre[m.id];
+                            const fort = ms.length > 1 && !!v?.minutes && v.charge === plusFort;
+                            return (
+                              <td key={m.id} class={fort ? 'fort' : undefined}>
+                                {v?.minutes ? formatDuree(v.minutes) : <span class="rien">-</span>}
+                                {!!v?.fois && !l.habitude && (
+                                  <small>
+                                    {v.partagees > 0
+                                      ? v.partagees === v.fois
+                                        ? 'à plusieurs'
+                                        : `${v.fois} fois, ${v.partagees} à plusieurs`
+                                      : pluriel(v.fois, 'fois', 'fois')}
+                                  </small>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {tableau.length > LIGNES_TABLEAU && (
+                <button type="button" class="lien-bouton tout-voir" onClick={() => setToutVoir(!toutVoir)}>
+                  {toutVoir ? 'Voir moins' : `Voir les ${tableau.length} tâches`}
+                </button>
+              )}
+            </>
+          ) : (
+            ms.map((m) => {
+              const lignes = detail.get(m.id) ?? [];
+              const b = bilan.membres.find((x) => x.membreId === m.id);
+              return (
+                <details key={m.id} class="carte detail-membre">
+                  <summary>
+                    <span class={`pastille-membre ${m.couleur}`} aria-hidden="true" />
+                    <strong>{m.nom}</strong>
+                    <span class="sous">{formatDuree(b?.minutes ?? 0)}</span>
+                    <Icone nom="chevronDroite" />
+                  </summary>
+                  {lignes.length === 0 ? (
+                    <p class="aide">Rien ce mois-ci.</p>
+                  ) : (
+                    <ul class="lignes">
+                      {lignes.map((l) => (
+                        <li key={`${l.habitude ? 'h' : 't'}${l.titre}`} class="ligne-detail">
+                          <span>
+                            <strong>{l.titre}</strong>
+                            <span class="sous">
+                              {l.habitude ? 'habitude, estimée' : pluriel(l.fois, 'fois', 'fois')}
+                            </span>
                           </span>
-                        </span>
-                        <span class="droite">{formatDuree(l.minutes)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </details>
-            );
-          })}
+                          <span class="droite">{formatDuree(l.minutes)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              );
+            })
+          )}
+        </section>
+      )}
+
+      {!equilibre.equilibre && equilibre.pistes.length > 0 && moinsCharge && (
+        <section class="bloc" aria-labelledby="t-equilibre">
+          <BlocTete titre="Pour rééquilibrer" id="t-equilibre" />
+          <p class="aide">{moinsCharge.nom} pourrait prendre :</p>
+          <ul class="pistes">
+            {equilibre.pistes.map((p) => (
+              <LignePiste key={p.tache.id} piste={p} vers={moinsCharge} />
+            ))}
+          </ul>
         </section>
       )}
 
@@ -329,72 +414,17 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
                   class={`pastille-membre ${ms.find((m) => m.id === b.membreId)?.couleur ?? ''}`}
                   aria-hidden="true"
                 />
-                <strong>{nom(b.membreId)}</strong> {pluriel(b.tachesCreees, 'tâche prévue', 'tâches prévues')}{' '}
-                · {pluriel(b.articlesAjoutes, 'article ajouté', 'articles ajoutés')}
+                <strong>{nom(b.membreId)}</strong>
+                <span>
+                  {pluriel(b.tachesCreees, 'tâche prévue', 'tâches prévues')},{' '}
+                  {pluriel(b.articlesAjoutes, 'article ajouté', 'articles ajoutés')}
+                </span>
               </li>
             ))}
           </ul>
-          <p class="aide">
-            Penser à prévoir, noter, organiser : les tâches créées et les articles ajoutés aux listes.
-          </p>
+          <p class="aide">Penser, prévoir, noter : les tâches créées et les articles ajoutés aux listes.</p>
         </div>
       </section>
-
-      {ms.length > 1 && bilan.totalMinutes > 0 && (
-        <section class="bloc" aria-labelledby="t-equilibre">
-          <BlocTete titre="Équilibre" id="t-equilibre" />
-          {equilibre.equilibre ? (
-            <p class="chiffre">
-              <Illustration nom="balance-scale" />
-              <span>
-                {equilibre.ecart > 0 &&
-                bilan.membres.find((m) => m.membreId === equilibre.moinsCharge)?.charge === 0
-                  ? 'Encore peu de temps compté ce mois-ci : trop tôt pour parler d’équilibre.'
-                  : `Plutôt équilibré ce mois-ci. Merci à ${ms.length > 2 ? 'tous' : 'vous deux'}.`}
-              </span>
-            </p>
-          ) : (
-            <>
-              <p class="chiffre">
-                <Illustration nom="balance-scale" />
-                <span>
-                  {nom(equilibre.plusCharge)} a {formatDuree(equilibre.ecart)} de charge en plus{' '}
-                  {que(nom(equilibre.moinsCharge))} ce mois-ci.
-                  {equilibre.pistes.length > 0 && moinsCharge
-                    ? ` Pour rééquilibrer, ${moinsCharge.nom} pourrait prendre :`
-                    : ' Parlez-en au point de la semaine.'}
-                </span>
-              </p>
-              {ecarts.length > 0 && (
-                <div class="carte analyse-carte ecarts">
-                  <p class="sous">Ce qui fait la différence (charge) :</p>
-                  <ul class="lignes">
-                    {ecarts.map((d) => (
-                      <li key={d.titre} class="ligne-detail">
-                        <span>
-                          <strong>{d.titre}</strong>
-                          <span class="sous">
-                            {nom(equilibre.plusCharge)} {formatDuree(d.plus)} · {nom(equilibre.moinsCharge)}{' '}
-                            {formatDuree(d.moins)}
-                          </span>
-                        </span>
-                        <span class="droite">+{formatDuree(d.ecart)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {equilibre.pistes.length > 0 && moinsCharge && (
-                <ul class="lignes" style={{ marginTop: '10px' }}>
-                  {equilibre.pistes.map((p) => (
-                    <LignePiste key={p.tache.id} piste={p} vers={moinsCharge} />
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </section>
-      )}
 
       {bilan.parDomaine.length > 0 && (
         <section class="bloc" aria-labelledby="t-domaines">
@@ -426,26 +456,38 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
 
       <section class="bloc" aria-labelledby="t-historique-analyse">
         <BlocTete titre="Six derniers mois" id="t-historique-analyse" />
-        <ul class="lignes historique-mois">
-          {historique.map((h) => {
-            const total = Object.values(h.minutes).reduce((s, v) => s + v, 0);
-            return (
-              <li key={h.mois}>
-                <a
-                  class="ligne"
-                  href={`#/analyse/${h.mois}`}
-                  aria-current={h.mois === moisVu ? 'true' : undefined}
-                >
-                  <strong class="mois-court">{nomDuMois(h.mois, true)}</strong>
-                  <span class="barre-histo" style={{ '--l': `${pourcent(total, maxHisto)}%` }}>
-                    <Partage valeurs={h.minutes} />
-                  </span>
-                  <span class="droite">{total ? formatDuree(total) : '-'}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        <ol class="histo-colonnes">
+          {historique
+            .filter((h) => h.mois === moisVu || Object.values(h.minutes).some((v) => v > 0))
+            .map((h) => {
+              const total = Object.values(h.minutes).reduce((s, v) => s + v, 0);
+              return (
+                <li key={h.mois}>
+                  <a href={`#/analyse/${h.mois}`} aria-current={h.mois === moisVu ? 'true' : undefined}>
+                    <span class="vh">{`${nomDuMois(h.mois)} : ${total ? formatDuree(total) : 'rien'}`}</span>
+                    <span class="histo-valeur" aria-hidden="true">
+                      {total ? formatDuree(total) : '-'}
+                    </span>
+                    <span class="histo-colonne" style={{ '--h': `${pourcent(total, maxHisto)}%` }}>
+                      {ms.map((m) =>
+                        h.minutes[m.id] ? (
+                          <span
+                            key={m.id}
+                            class={m.couleur}
+                            style={{ flexGrow: h.minutes[m.id] }}
+                            aria-hidden="true"
+                          />
+                        ) : null,
+                      )}
+                    </span>
+                    <span class="histo-mois" aria-hidden="true">
+                      {nomDuMois(h.mois, true)}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+        </ol>
       </section>
 
       <NosHabitudes />

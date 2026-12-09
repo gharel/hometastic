@@ -15,7 +15,7 @@ import {
   penibiliteDe,
   type Domaine,
 } from './durees';
-import { debutSemaine } from './recurrence';
+import { debutSemaine, faitPar } from './recurrence';
 import type { Article, Fiche, Habitude, IdMembre, Membre, Recurrence, SeanceCourses, Tache } from './types';
 
 /** Un passage fait par quelqu’un : une tâche cochée, une séance de courses ou une habitude estimée. */
@@ -30,6 +30,8 @@ export interface Activite {
   titre: string;
   /** Estimée d’après « Nos habitudes », pas cochée. */
   habitude?: boolean | undefined;
+  /** Faite à plusieurs : temps partagé (spec 014). */
+  partage?: boolean | undefined;
 }
 
 /** Séance de courses sans mode « Faire les courses » : 45 min (tableau validé le 9 décembre 2026). */
@@ -54,15 +56,24 @@ export function activites(
       // Durée saisie : celle du moment du passage ; sinon l’estimation d’aujourd’hui (tableau à jour).
       const minutes = t.duree !== undefined ? (p.duree ?? t.duree) : estimerDuree(t.titre, apprises);
       const date = p.le.slice(0, 10);
-      const parts = p.parts && Object.keys(p.parts).length ? p.parts : { [p.par ?? '']: minutes };
-      for (const [qui, m] of Object.entries(parts))
+      // Étapes cochées par chacun, sinon parts égales entre ceux qui l’ont faite (spec 014).
+      const qui = faitPar(p);
+      const parts =
+        p.parts && Object.keys(p.parts).length
+          ? p.parts
+          : qui.length > 1
+            ? Object.fromEntries(qui.map((m) => [m, minutes / qui.length]))
+            : { [p.par ?? '']: minutes };
+      const partage = Object.keys(parts).length > 1;
+      for (const [membre, m] of Object.entries(parts))
         resultat.push({
-          membreId: qui || undefined,
+          membreId: membre || undefined,
           date,
           minutes: m,
           charge: m * coef,
           domaine,
           titre: t.titre,
+          partage: partage || undefined,
         });
     }
   }
@@ -301,6 +312,61 @@ export function differences(
     .filter((d) => d.ecart > 0)
     .sort((x, y) => y.ecart - x.ecart)
     .slice(0, n);
+}
+
+/** Une ligne du tableau « Tâche par tâche » : une tâche, la part de chacun (spec 014). */
+export interface LigneTableau {
+  titre: string;
+  domaine: Domaine;
+  habitude: boolean;
+  parMembre: Record<IdMembre, { minutes: number; charge: number; fois: number; partagees: number }>;
+  total: number;
+  /** Écart de charge entre le plus et le moins chargé sur cette tâche. */
+  ecart: number;
+}
+
+/** Tableau du mois, une ligne par tâche (même nom regroupé), plus gros écarts d’abord. */
+export function tableauDuMois(
+  mois: string,
+  membres: readonly Membre[],
+  liste: readonly Activite[],
+): LigneTableau[] {
+  const lignes = new Map<string, LigneTableau>();
+  const vide = () => ({ minutes: 0, charge: 0, fois: 0, partagees: 0 });
+  for (const a of liste) {
+    if (!a.membreId || !duMois(a.date, mois)) continue;
+    const titre = a.domaine === 'courses' && a.titre.startsWith('Courses') ? 'Courses' : a.titre;
+    const cle = `${a.habitude ? 'h' : 't'}|${normaliserTitre(titre)}`;
+    const l = lignes.get(cle) ?? {
+      titre,
+      domaine: a.domaine,
+      habitude: !!a.habitude,
+      parMembre: Object.fromEntries(membres.map((m) => [m.id, vide()])),
+      total: 0,
+      ecart: 0,
+    };
+    const v = (l.parMembre[a.membreId] ??= vide());
+    v.minutes += a.minutes;
+    v.charge += a.charge;
+    if (!a.habitude) v.fois++;
+    if (a.partage) v.partagees++;
+    lignes.set(cle, l);
+  }
+  return [...lignes.values()]
+    .map((l) => {
+      const valeurs = Object.values(l.parMembre);
+      for (const v of valeurs) {
+        v.minutes = Math.round(v.minutes);
+        v.charge = Math.round(v.charge);
+      }
+      const charges = valeurs.map((v) => v.charge);
+      return {
+        ...l,
+        total: valeurs.reduce((s, v) => s + v.minutes, 0),
+        ecart: charges.length > 1 ? Math.max(...charges) - Math.min(...charges) : 0,
+      };
+    })
+    .sort((x, y) => y.ecart - x.ecart || y.total - x.total || x.titre.localeCompare(y.titre, 'fr'));
 }
 
 /** Minutes par membre sur les `n` derniers mois (le plus ancien d’abord). */

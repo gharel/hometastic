@@ -76,7 +76,7 @@ test('finitions à 360 px : ni ascenseur horizontal, ni contour qui traîne, ni 
 
   await ouvrirAjout(page, 'Tâche');
   await page.getByLabel('Quoi').fill('Rappeler l’assurance habitation pour le sinistre de la terrasse');
-  await page.getByLabel('Quand').fill(dansJours(0));
+  await page.getByLabel('Autre date').fill(dansJours(0));
   await enregistrer(page);
   await aller(page, 'À faire');
   await page

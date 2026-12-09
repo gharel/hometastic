@@ -37,13 +37,16 @@ export interface ActionAnnonce {
   libelle: string;
   faire: () => void | Promise<void>;
 }
-export const annonce = signal<{ texte: string; n: number; action?: ActionAnnonce | undefined } | undefined>(
-  undefined,
-);
+export const annonce = signal<
+  | { texte: string; n: number; action?: ActionAnnonce | undefined; autre?: ActionAnnonce | undefined }
+  | undefined
+>(undefined);
 
 export type Feuille =
   | { type: 'ajout' }
   | { type: 'tache'; tache?: Tache | undefined; defauts?: Partial<Tache> | undefined }
+  /** Qui a fait un passage (spec 014) : `index` dans l’historique, -1 pour la tâche faite. */
+  | { type: 'faitPar'; tacheId: string; index: number }
   | { type: 'fiche'; fiche?: Fiche | undefined }
   | { type: 'sante'; fiche: Fiche }
   | { type: 'km'; fiche: Fiche }
@@ -61,8 +64,8 @@ export const ouvrir = (f: Feuille) => (feuille.value = f);
 export const fermer = () => (feuille.value = undefined);
 
 let compteurAnnonces = 0;
-export function annoncer(texte: string, action?: ActionAnnonce): void {
-  annonce.value = { texte, n: ++compteurAnnonces, action };
+export function annoncer(texte: string, action?: ActionAnnonce, autre?: ActionAnnonce): void {
+  annonce.value = { texte, n: ++compteurAnnonces, action, autre };
 }
 
 // ---------- Membre de ce téléphone ----------

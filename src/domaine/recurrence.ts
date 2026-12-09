@@ -1,6 +1,6 @@
 import { ajouterJours, ajouterMois, ecartJours, jourSemaine } from './dates';
 import { dureeDe, estimer } from './durees';
-import type { IdMembre, Recurrence, Tache, UniteCalendaire } from './types';
+import type { IdMembre, Passage, Recurrence, Tache, UniteCalendaire } from './types';
 
 function ajouterUnite(iso: string, unite: UniteCalendaire, n: number): string {
   switch (unite) {
@@ -149,7 +149,15 @@ export function partsDesEtapes(
 }
 
 /** Marque une tâche faite. Une tâche récurrente garde le passage dans son historique et repart à sa prochaine échéance. */
-export function terminerTache(tache: Tache, faiteLe: string, par?: IdMembre, kmActuel?: number): Tache {
+export function terminerTache(
+  tache: Tache,
+  faiteLe: string,
+  par?: IdMembre,
+  kmActuel?: number,
+  /** Ceux qui ont aidé (spec 014). */
+  avec: readonly IdMembre[] = [],
+): Tache {
+  const aides = [...new Set(avec)].filter((m) => m !== par);
   // La durée n’est gardée que si elle a été saisie : sinon l’analyse l’estime avec le tableau du moment.
   const passage = {
     par,
@@ -157,6 +165,7 @@ export function terminerTache(tache: Tache, faiteLe: string, par?: IdMembre, kmA
     km: kmActuel,
     duree: tache.duree,
     parts: partsDesEtapes(tache, par),
+    avec: aides.length ? aides : undefined,
   };
   if (!tache.recurrence) return { ...tache, faite: passage };
   const r = tache.recurrence;
@@ -229,4 +238,24 @@ export function decrireRecurrence(r: Recurrence, echeance?: string): string {
     case 'kilometrage':
       return `Tous les ${milliers(r.km)} km${r.ouMois ? ` ou ${r.ouMois} mois` : ''}`;
   }
+}
+
+/** Qui a fait un passage : `par` puis ceux qui ont aidé, sans doublon. */
+export const faitPar = (p: Passage): IdMembre[] =>
+  [...new Set([p.par, ...(p.avec ?? [])])].filter((m): m is IdMembre => !!m);
+
+/**
+ * Réattribue un passage (spec 014) : `index` dans l’historique, ou -1 pour la tâche faite. Le temps
+ * est alors partagé à parts égales entre `qui` (les parts d’étapes ne s’appliquent plus).
+ */
+export function attribuerPassage(tache: Tache, index: number, qui: readonly IdMembre[]): Tache {
+  const [par, ...avec] = [...new Set(qui)];
+  const changer = (p: Passage): Passage => ({
+    ...p,
+    par,
+    avec: avec.length ? avec : undefined,
+    parts: undefined,
+  });
+  if (index < 0) return tache.faite ? { ...tache, faite: changer(tache.faite) } : tache;
+  return { ...tache, historique: tache.historique.map((p, i) => (i === index ? changer(p) : p)) };
 }

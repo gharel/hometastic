@@ -31,7 +31,7 @@ test('Analyse : durée estimée, qui fait quoi, charge mentale, rééquilibrage'
   await ouvrirAjout(page, 'Tâche');
   await page.getByLabel('Quoi').fill('Lancer une machine');
   await plusDOptions(page);
-  await expect(page.getByLabel(/^Durée \(min\)\s:\sestimée à 10\smin \(linge\)/)).toBeVisible();
+  await expect(page.getByRole('dialog').getByText(/Estimée à 10\smin \(linge\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Fermer' }).click();
 
   // Hélène fait beaucoup : grand ménage (3 h) et lessive ; Guillaume prépare un repas.
@@ -51,26 +51,30 @@ test('Analyse : durée estimée, qui fait quoi, charge mentale, rééquilibrage'
   await page.getByRole('link', { name: /Qui fait quoi, charge mentale/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Analyse' })).toBeVisible();
 
-  const quiFait = page.getByRole('region', { name: 'Qui fait quoi' });
-  await expect(quiFait.getByText(/Hélène\s3\sh\s25\s·\scharge\s4\sh\s55/)).toBeVisible();
-  await expect(quiFait.getByText(/Guillaume\s30\smin/)).toBeVisible();
+  const quiFait = page.getByRole('region', { name: 'Ce mois-ci' });
+  const carteHelene = quiFait.locator('.carte-membre', { hasText: 'Hélène' });
+  await expect(carteHelene).toContainText(/3\sh\s25/);
+  await expect(carteHelene).toContainText(/Charge\s4\sh\s55/);
+  await expect(quiFait.locator('.carte-membre', { hasText: 'Guillaume' })).toContainText(/30\smin/);
   await expect(
-    page.getByRole('region', { name: 'Charge mentale' }).getByText(/Guillaume\s4\stâches prévues/),
+    page.getByRole('region', { name: 'Charge mentale' }).getByText(/4\stâches prévues/),
   ).toBeVisible();
 
-  const equilibre = page.getByRole('region', { name: 'Équilibre' });
-  await expect(equilibre.getByText(/Hélène a 4\sh\s25 de charge en plus que Guillaume/)).toBeVisible();
-  await expect(equilibre.getByText('Ce qui fait la différence (charge) :')).toBeVisible();
-  await expect(equilibre.locator('.ecarts li').first()).toContainText('Grand ménage');
-  const detail = page.getByRole('region', { name: 'Le détail' });
-  await detail.getByText('Hélène', { exact: true }).click();
-  await expect(detail.locator('details[open] li').first()).toContainText('Grand ménage');
-  await expect(detail.locator('details[open]')).toContainText('Lessive');
+  await expect(quiFait.getByText(/Hélène\sa\s4\sh\s25\sde\scharge\sen\splus\sque\sGuillaume/)).toBeVisible();
+  // Tâche par tâche : un tableau, plus gros écarts d’abord, la part la plus forte en gras.
+  const tableau = page.getByRole('region', { name: 'Tâche par tâche' }).getByRole('table');
+  await expect(tableau.getByRole('columnheader')).toHaveText(['Tâche', 'Guillaume', 'Hélène']);
+  const premiere = tableau.locator('tbody tr').first();
+  await expect(premiere.getByRole('rowheader')).toHaveText('Grand ménage');
+  await expect(premiere.locator('td.fort')).toHaveText(/^3\sh/);
+  await expect(tableau.getByRole('rowheader', { name: 'Lessive' })).toBeVisible();
+  const equilibre = page.getByRole('region', { name: 'Pour rééquilibrer' });
   await equilibre.getByRole('button', { name: 'Confier à Guillaume' }).first().click();
   await expect(page.getByRole('status')).toContainText('confiée à Guillaume');
 
   await expect(page.getByRole('region', { name: 'Par domaine' }).getByText('Ménage')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Six derniers mois' }).getByRole('link')).toHaveCount(6);
+  // Six derniers mois : les mois vides sont masqués.
+  await expect(page.getByRole('region', { name: 'Six derniers mois' }).getByRole('link')).toHaveCount(1);
 
   const resultats = await new AxeBuilder({ page }).analyze();
   expect(resultats.violations.map((v) => v.id)).toEqual([]);
@@ -118,9 +122,9 @@ test('Durées et charge : pénibilité, lessive à deux, nos habitudes (spec 013
 
   await aller(page, 'Nous');
   await page.getByRole('link', { name: /Qui fait quoi, charge mentale/ }).click();
-  const quiFait = page.getByRole('region', { name: 'Qui fait quoi' });
-  await expect(quiFait.getByText(/Guillaume\s10\smin/)).toBeVisible();
-  await expect(quiFait.getByText(/Hélène\s15\smin/)).toBeVisible();
+  const quiFait = page.getByRole('region', { name: 'Ce mois-ci' });
+  await expect(quiFait.locator('.carte-membre', { hasText: 'Guillaume' })).toContainText(/10\smin/);
+  await expect(quiFait.locator('.carte-membre', { hasText: 'Hélène' })).toContainText(/15\smin/);
 
   // Nos habitudes : proposées d’un geste, réglables, comptées en estimation.
   const habitudes = page.getByRole('region', { name: 'Nos habitudes' });
@@ -148,4 +152,48 @@ test('Durées et charge : pénibilité, lessive à deux, nos habitudes (spec 013
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(debord).toBeLessThanOrEqual(0);
+});
+
+test('Fiche de tâche et tâche faite à plusieurs (spec 014)', async ({ page }) => {
+  await creerFoyer(page);
+  await nouvelleTache(page, 'Grand ménage', { duree: '120' });
+  await aller(page, 'À faire');
+
+  // Depuis la fiche : « Fait par » Guillaume et Hélène, puis Terminer.
+  await page.getByRole('button', { name: /^Grand ménage/ }).click();
+  const fiche = page.getByRole('dialog');
+  await expect(fiche.getByRole('button', { name: 'Guillaume' })).toHaveAttribute('aria-pressed', 'true');
+  await fiche.getByRole('group', { name: 'Fait par' }).getByRole('button', { name: 'Hélène' }).click();
+  await fiche.getByRole('button', { name: 'Terminer' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // Après un glisser ou une case : « À plusieurs ? » dans le message.
+  await nouvelleTache(page, 'Sortir les poubelles', { repeter: 'semaine' });
+  await aller(page, 'À faire');
+  await page.getByRole('button', { name: 'Terminer : Sortir les poubelles' }).click();
+  await page.getByRole('status').getByRole('button', { name: 'À plusieurs ?' }).click();
+  const qui = page.getByRole('dialog', { name: 'Qui l’a fait ?' });
+  await qui.getByRole('button', { name: 'Hélène' }).click();
+  await qui.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('status')).toContainText(/fait par Guillaume et Hélène/);
+
+  // La fiche montre les dernières fois, corrigeables.
+  await page
+    .getByRole('button', { name: /^Sortir les poubelles/ })
+    .first()
+    .click();
+  const passages = page.getByRole('dialog').getByRole('region', { name: 'Dernières fois' });
+  await expect(passages.locator('li')).toHaveCount(1);
+  await expect(passages).toContainText('Guillaume et Hélène');
+  await page.getByRole('button', { name: 'Fermer' }).click();
+
+  // Analyse : le temps est partagé.
+  await aller(page, 'Nous');
+  await page.getByRole('link', { name: /Qui fait quoi, charge mentale/ }).click();
+  const tableau = page.getByRole('region', { name: 'Tâche par tâche' }).getByRole('table');
+  const menage = tableau.getByRole('row', { name: /Grand ménage/ });
+  await expect(menage.locator('td').nth(0)).toContainText(/1\sh.*à plusieurs/);
+  await expect(menage.locator('td').nth(1)).toContainText(/1\sh/);
+  const resultats = await new AxeBuilder({ page }).analyze();
+  expect(resultats.violations.map((v) => v.id)).toEqual([]);
 });

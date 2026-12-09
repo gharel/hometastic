@@ -1639,3 +1639,364 @@ input.champ[type='time']::-webkit-date-and-time-value {
     transition: none;
   }
 }
+
+/* ---------- Fiche d’une tâche (spec 014) ---------- */
+.fiche-tache {
+  gap: 0;
+}
+.fiche-tache > * + * {
+  margin-top: 14px;
+}
+.fiche-tache .champ-titre {
+  font-size: 19px;
+  font-weight: 600;
+}
+.fiche-tache .bloc-fiche,
+.fiche-tache .bloc-faite {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.fiche-tache .raccourcis-date {
+  margin-top: 0;
+}
+.bloc-titre {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.bloc-faite {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 14px);
+  background: color-mix(in oklab, var(--marque) 6%, var(--surface));
+}
+.fiche-tache .bloc-faite {
+  border-top: 1px solid var(--border);
+}
+.bloc-faite-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bloc-faite-ligne p {
+  margin: 0;
+}
+.bouton-terminer {
+  width: 100%;
+}
+.fait-par .pilule svg {
+  width: 16px;
+  height: 16px;
+}
+.plus-options > summary .resume-details {
+  margin-left: auto;
+  color: var(--texte-doux);
+  font-weight: 500;
+  font-size: 14px;
+}
+.deux-champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.deux-champs .champ-groupe label {
+  margin-top: 0;
+}
+.options-corps > .aide {
+  margin: -8px 0 0;
+}
+.etapes .case-a-cocher small {
+  display: inline;
+  margin-left: 6px;
+}
+.passages ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.passages li {
+  display: grid;
+  grid-template-columns: 1fr auto 44px;
+  grid-template-areas: 'quand duree action' 'qui qui action';
+  align-items: center;
+  column-gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.passages li:first-child {
+  border-top: 0;
+}
+.passage-quand {
+  grid-area: quand;
+  font-weight: 600;
+}
+.passage-qui {
+  grid-area: qui;
+  color: var(--texte-doux);
+  font-size: 14px;
+}
+.passage-duree {
+  grid-area: duree;
+  color: var(--texte-doux);
+  font-variant-numeric: tabular-nums;
+}
+.passages li > button {
+  grid-area: action;
+}
+/* Bas de feuille toujours visible. */
+.feuille .boutons-feuille {
+  position: sticky;
+  bottom: calc(-18px - env(safe-area-inset-bottom));
+  z-index: 1;
+  margin: 8px -16px calc(-18px - env(safe-area-inset-bottom));
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.feuille .boutons-feuille > .bouton-plein {
+  flex: 1;
+}
+.bouton-supprimer {
+  color: var(--alerte);
+}
+@media (min-width: 900px) {
+  .feuille .boutons-feuille {
+    bottom: -22px;
+    margin: 8px -22px -22px;
+    padding: 12px 22px;
+  }
+}
+
+/* ---------- Analyse (spec 014) ---------- */
+.cartes-membres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.carte-membre {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+}
+.carte-membre-nom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.carte-membre-chiffre {
+  margin: 4px 0 2px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.phrase-equilibre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  line-height: 1.45;
+}
+.phrase-equilibre svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.tableau-cadre {
+  padding: 4px 14px;
+}
+.tableau-taches {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.tableau-taches th,
+.tableau-taches td {
+  padding: 10px 0 10px 8px;
+  border-top: 1px solid var(--border);
+  text-align: right;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.tableau-taches thead th {
+  border-top: 0;
+  color: var(--texte-doux);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tableau-taches thead th .pastille-membre {
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+.tableau-taches th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.tableau-taches tbody th {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tableau-taches td {
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+.tableau-taches td.fort {
+  color: var(--texte);
+  font-weight: 700;
+}
+.tableau-taches td small {
+  display: block;
+  white-space: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--texte-doux);
+}
+.tableau-taches .rien {
+  opacity: 0.6;
+}
+.tableau-taches.colonnes-1 thead th + th {
+  width: 30%;
+}
+.tableau-taches.colonnes-2 thead th + th {
+  width: 27%;
+}
+.tableau-taches.colonnes-3 thead th + th {
+  width: 22%;
+}
+.tableau-taches thead th + th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.carte-membre .sous {
+  font-size: 14px;
+}
+.etiquette-habitude {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 1px 8px;
+  border-radius: var(--radius-pastille, 12px);
+  background: var(--muted, color-mix(in oklab, var(--texte) 8%, transparent));
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 500;
+}
+.tableau-taches .tache-nom {
+  display: block;
+}
+.tout-voir {
+  margin-top: 8px;
+}
+.pistes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.piste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.piste-texte {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 160px;
+}
+.legende-membres li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+}
+.legende-membres li > span:last-child {
+  color: var(--texte-doux);
+}
+.histo-colonnes {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.histo-colonnes li {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 72px;
+}
+.histo-colonnes a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 150px;
+  padding: 4px 0;
+  border-radius: var(--radius-md);
+  color: var(--texte-doux);
+  text-decoration: none;
+}
+.histo-colonnes a:hover {
+  background: var(--muted, color-mix(in oklab, var(--texte) 5%, transparent));
+}
+.histo-colonnes a[aria-current='true'] {
+  color: var(--texte);
+  font-weight: 700;
+}
+.histo-valeur {
+  font-size: 11px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.histo-colonne {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: 70%;
+  height: calc(var(--h, 0%) * 0.9);
+  min-height: 4px;
+  overflow: hidden;
+  border-radius: 6px 6px 2px 2px;
+  background: color-mix(in oklab, var(--texte) 8%, transparent);
+}
+.histo-colonne span {
+  flex-basis: 0;
+}
+.histo-colonne .a {
+  background: var(--membre-a);
+}
+.histo-colonne .b {
+  background: var(--membre-b);
+}
+.histo-colonne .c {
+  background: var(--membre-c);
+}
+.histo-colonne .d {
+  background: var(--membre-d);
+}
+.histo-colonne .e {
+  background: var(--membre-e);
+}
+.histo-colonne .f {
+  background: var(--membre-f);
+}
+.histo-mois {
+  font-size: 13px;
+}

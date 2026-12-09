@@ -90,7 +90,7 @@ test('Finances : compte commun, virement mensuel avec montant, inscrit à l’hi
   await aFaire.getByRole('button', { name: /^Virement vers le compte commun/ }).click();
   await page.getByLabel(/Montant/).fill('50000');
   const aujourdhui = dansJours(0);
-  await page.getByLabel('Quand').fill(aujourdhui);
+  await page.getByLabel('Autre date').fill(aujourdhui);
   await enregistrer(page);
   await expect(aFaire.getByText('50\u00a0000\u00a0F')).toBeVisible();
 

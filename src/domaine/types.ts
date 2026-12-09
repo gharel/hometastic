@@ -135,6 +135,8 @@ export interface Passage {
   duree?: number | undefined;
   /** Minutes par membre quand plusieurs ont fait des étapes (spec 013) ; sinon tout pour `par`. */
   parts?: Record<IdMembre, number> | undefined;
+  /** Ceux qui ont aidé, en plus de `par` (spec 014) : le temps est partagé à parts égales. */
+  avec?: IdMembre[] | undefined;
 }
 
 export interface Tache extends Rattachement {

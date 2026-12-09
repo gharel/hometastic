@@ -12,7 +12,7 @@ async function remplir(page: Page) {
   }
   await ouvrirAjout(page, 'Tâche');
   await page.getByLabel('Quoi').fill('Payer la facture d’eau');
-  await page.getByLabel('Quand').fill(aujourdhui());
+  await page.getByLabel('Autre date').fill(aujourdhui());
   await enregistrer(page);
   await ouvrirAjout(page, 'Fiche');
   await page.getByRole('radio', { name: 'Véhicule' }).check();
@@ -21,7 +21,7 @@ async function remplir(page: Page) {
   await enregistrer(page);
   await page.getByRole('button', { name: 'Échéance' }).click();
   await page.getByLabel('Quoi').fill('Contrôle technique');
-  await page.getByLabel('Quand').fill(dansJours(12));
+  await page.getByLabel('Autre date').fill(dansJours(12));
   await enregistrer(page);
   await ouvrirAjout(page, 'Projet');
   await page.getByLabel('Nom').fill('Vacances aux îles');
