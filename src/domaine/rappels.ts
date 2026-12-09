@@ -1,7 +1,8 @@
 /**
  * Quels rappels envoyer maintenant (lu par outils/rappels.mjs dans GitHub Actions, sans dépendance :
  * Node l’exécute directement). Une tâche non faite avec une échéance est rappelée à son heure
- * (8 h par défaut) dans le fuseau du foyer, une seule fois, au plus tard 24 h après.
+ * (8 h par défaut) dans le fuseau du foyer, une seule fois, au plus tard 24 h après, sauf si elle a
+ * été créée après cette heure.
  */
 
 export interface TacheARappeler {
@@ -12,6 +13,8 @@ export interface TacheARappeler {
   heure?: string | undefined;
   faite?: unknown;
   assignation?: string | undefined;
+  /** Instant ISO de création : une tâche créée après l’heure de son rappel n’est pas rappelée. */
+  creeeLe?: string | undefined;
 }
 
 export interface Rappel {
@@ -66,6 +69,10 @@ export function rappelsDus(
     if (dejaEnvoyes.has(cle)) continue;
     const instant = instantLocal(t.echeance, heure, fuseau);
     if (instant > maintenant || instant <= maintenant - RETARD_MAX) continue;
+    // Créée après l’heure du rappel (« Arroser » saisi à 15 h pour aujourd’hui) : celui qui l’a
+    // saisie le sait déjà, la notification ne ferait que lui renvoyer sa propre tâche.
+    const creation = t.creeeLe ? Date.parse(t.creeeLe) : NaN;
+    if (!Number.isNaN(creation) && creation >= instant) continue;
     const pour =
       t.assignation && t.assignation !== 'nous' && t.assignation !== 'libre' ? [t.assignation] : 'tous';
     rappels.push({

@@ -98,6 +98,15 @@ describe('rappels dus', () => {
     expect(r?.pour).toEqual(['m1']);
   });
 
+  it('ne rappelle pas une tâche créée après l’heure de son rappel', () => {
+    const apres = huitHeures + 15 * minute;
+    const creeeA = (instant: number) => tache({ creeeLe: new Date(instant).toISOString() });
+    // Saisie à 8 h 10 pour aujourd’hui sans heure : rien ne part.
+    expect(rappelsDus([creeeA(huitHeures + 10 * minute)], apres, NOUMEA, new Set())).toEqual([]);
+    // Saisie la veille : rappel normal à 8 h.
+    expect(rappelsDus([creeeA(huitHeures - 20 * 60 * minute)], apres, NOUMEA, new Set())).toHaveLength(1);
+  });
+
   it('ne rappelle ni une tâche faite, ni deux fois, ni plus de 24 h après', () => {
     const apres = huitHeures + 15 * minute;
     expect(rappelsDus([tache({ faite: { par: 'm1', le: '2026-11-26' } })], apres, NOUMEA, new Set())).toEqual(
