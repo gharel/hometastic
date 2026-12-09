@@ -16,8 +16,8 @@ test('la barre avance, même avec « Réduire les animations », puis l’écran
   const barre = () =>
     page.evaluate(() =>
       (() => {
-        const barre = document.querySelector('#lancement .avance');
-        const cadre = document.querySelector('#lancement .barre');
+        const barre = document.querySelector('#lancement .lancement-avance');
+        const cadre = document.querySelector('#lancement .lancement-barre');
         return barre && cadre
           ? (barre.getBoundingClientRect().width / cadre.getBoundingClientRect().width) * 100
           : 0;
@@ -26,6 +26,11 @@ test('la barre avance, même avec « Réduire les animations », puis l’écran
   const debut = await barre();
   await page.waitForTimeout(600);
   expect(await barre()).toBeGreaterThan(debut + 10);
+  // Visible : les styles de l’app (classe « barre » de l’en-tête) ne doivent pas l’écraser.
+  const hauteur = await page
+    .locator('#lancement .lancement-avance')
+    .evaluate((e) => e.getBoundingClientRect().height);
+  expect(hauteur).toBeGreaterThanOrEqual(3);
   await expect(page.locator('#lancement')).toHaveCount(0, { timeout: 15_000 });
 });
 

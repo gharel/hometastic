@@ -45,22 +45,18 @@
         width: 88px;
         height: 88px;
       }
-      #lancement .barre {
+      #lancement .lancement-barre {
         width: 96px;
         height: 4px;
         overflow: hidden;
         border-radius: 2px;
         background: rgb(34 65 106 / 0.15);
       }
-      /* Barre d’avancement réelle (page reçue, code chargé, foyer chargé), pas une animation décorative :
-         elle avance aussi avec « Réduire les animations ». */
-      /* Vrai élément, pas un ::after : Safari sur iPhone ne redessinait pas le pseudo-élément quand
-         la variable changeait, et la barre restait à zéro. */
-      /* Remplissage par une animation CSS de transform : elle tourne sur le compositeur, même quand
-         le téléphone est occupé à lancer l’app (avec un minuteur JavaScript, elle restait à zéro sur
-         iPhone). Elle fait 90 % en 4 s, puis main.tsx la complète quand le foyer est chargé. Gardée
-         avec « Réduire les animations » : c’est une information, pas une décoration. */
-      #lancement .avance {
+      /* Barre d’avancement : 90 % en 4 s (animation de transform), puis complétée par main.tsx quand
+         le foyer est chargé ; gardée avec « Réduire les animations » (information, pas décoration).
+         Classes préfixées « lancement- » : la classe « barre » de l’en-tête de l’app lui ajoutait des
+         marges intérieures qui écrasaient sa hauteur, d’où une barre vide sur iPhone. */
+      #lancement .lancement-avance {
         display: block;
         width: 100%;
         height: 100%;
@@ -70,7 +66,7 @@
         transform: scaleX(0.9);
         animation: lancement-remplir 4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
       }
-      #lancement.fini .avance {
+      #lancement.fini .lancement-avance {
         transform: scaleX(1);
         animation: none;
       }
@@ -102,10 +98,10 @@
         }
         /* nid.css coupe toutes les animations (!important) avec « Réduire les animations » : la barre
            de chargement en est exclue, sinon elle reste figée sur iPhone. */
-        #lancement .avance {
+        #lancement .lancement-avance {
           animation: lancement-remplir 4s cubic-bezier(0.2, 0.7, 0.3, 1) both !important;
         }
-        #lancement.fini .avance {
+        #lancement.fini .lancement-avance {
           animation: none !important;
         }
       }
@@ -116,7 +112,7 @@
     <div id="lancement" role="status" aria-label="Chargement de Hometastic">
       <img src="/favicon.svg" alt="" />
       <span>Hometastic</span>
-      <span class="barre" aria-hidden="true"><span class="avance"></span></span>
+      <span class="lancement-barre" aria-hidden="true"><span class="lancement-avance"></span></span>
     </div>
     <script>
       // Écran de lancement : pas après une mise à jour (rechargement voulu, décision 98).
