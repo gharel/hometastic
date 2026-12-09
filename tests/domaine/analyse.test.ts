@@ -4,6 +4,8 @@ import {
   DUREE_COURSES,
   activitesHabitudes,
   bilanDuMois,
+  detailDuMois,
+  differences,
   equilibrer,
   frequenceMensuelle,
   historiqueMois,
@@ -330,5 +332,33 @@ describe('habitudes (spec 013)', () => {
     expect(titres({ avecEnfant: true })).toContain('Coucher les enfants');
     for (const h of habitudesCourantes({ avecAnimal: true, avecEnfant: true }))
       expect(estimer(h.titre).domaine, h.titre).not.toBe('autre');
+  });
+});
+
+describe('détail du mois (spec 013)', () => {
+  it('par personne, tâches regroupées, de la plus lourde à la plus légère, et ce qui fait la différence', () => {
+    const t = (titre: string, par: string, le: string, duree?: number) =>
+      terminerTache(tache({ titre, duree }), le, par);
+    const l = activites(
+      [
+        t('Toilettes', 'a', '2026-11-03'),
+        t('toilettes', 'a', '2026-11-10'),
+        t('Grand ménage', 'a', '2026-11-12'),
+        t('Repas', 's', '2026-11-12'),
+        t('Grand ménage', 's', '2026-10-12'),
+      ],
+      [],
+      new Set(),
+    );
+    const d = detailDuMois('2026-11', l);
+    expect(d.get('a')?.map((x) => [x.titre, x.fois, x.minutes, x.charge])).toEqual([
+      ['Grand ménage', 1, 120, 180],
+      ['Toilettes', 2, 20, 30],
+    ]);
+    expect(d.get('s')?.map((x) => x.titre)).toEqual(['Repas']);
+    expect(differences(d, 'a', 's').map((x) => [x.titre, x.ecart])).toEqual([
+      ['Grand ménage', 180],
+      ['Toilettes', 30],
+    ]);
   });
 });

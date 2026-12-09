@@ -230,6 +230,79 @@ export function bilanDuMois(
   };
 }
 
+/** Une ligne du détail : une tâche (ou habitude) d’une personne sur le mois. */
+export interface LigneDetail {
+  titre: string;
+  domaine: Domaine;
+  /** Passages cochés (0 pour une habitude). */
+  fois: number;
+  minutes: number;
+  charge: number;
+  habitude: boolean;
+}
+
+/**
+ * Détail du mois par personne (spec 013) : ce qui compose son temps, tâche par tâche, de la plus
+ * lourde à la plus légère. Les tâches du même nom sont regroupées, les courses aussi.
+ */
+export function detailDuMois(mois: string, liste: readonly Activite[]): Map<IdMembre, LigneDetail[]> {
+  const parMembre = new Map<IdMembre, Map<string, LigneDetail>>();
+  for (const a of liste) {
+    if (!a.membreId || !duMois(a.date, mois)) continue;
+    const titre = a.domaine === 'courses' && a.titre.startsWith('Courses') ? 'Courses' : a.titre;
+    const cle = `${a.habitude ? 'h' : 't'}|${normaliserTitre(titre)}`;
+    const lignes = parMembre.get(a.membreId) ?? new Map<string, LigneDetail>();
+    const l = lignes.get(cle) ?? {
+      titre,
+      domaine: a.domaine,
+      fois: 0,
+      minutes: 0,
+      charge: 0,
+      habitude: !!a.habitude,
+    };
+    if (!a.habitude) l.fois++;
+    l.minutes += a.minutes;
+    l.charge += a.charge;
+    lignes.set(cle, l);
+    parMembre.set(a.membreId, lignes);
+  }
+  return new Map(
+    [...parMembre].map(([m, lignes]) => [
+      m,
+      [...lignes.values()]
+        .map((l) => ({ ...l, minutes: Math.round(l.minutes), charge: Math.round(l.charge) }))
+        .sort((x, y) => y.charge - x.charge || x.titre.localeCompare(y.titre, 'fr')),
+    ]),
+  );
+}
+
+/** Ce qui fait la différence entre deux personnes : tâches où l’une a le plus de charge en plus. */
+export function differences(
+  detail: ReadonlyMap<IdMembre, readonly LigneDetail[]>,
+  plus: IdMembre,
+  moins: IdMembre,
+  n = 5,
+): { titre: string; ecart: number; plus: number; moins: number }[] {
+  const somme = (m: IdMembre) => {
+    const r = new Map<string, { titre: string; charge: number }>();
+    for (const l of detail.get(m) ?? []) {
+      const cle = normaliserTitre(l.titre);
+      const x = r.get(cle) ?? { titre: l.titre, charge: 0 };
+      x.charge += l.charge;
+      r.set(cle, x);
+    }
+    return r;
+  };
+  const a = somme(plus);
+  const b = somme(moins);
+  return [...a]
+    .map(([cle, x]) => ({ titre: x.titre, plus: x.charge, moins: b.get(cle)?.charge ?? 0 }))
+    .map((d) => ({ ...d, ecart: d.plus - d.moins }))
+    .filter((d) => d.ecart > 0)
+    .sort((x, y) => y.ecart - x.ecart)
+    .slice(0, n);
+}
+
 /** Minutes par membre sur les `n` derniers mois (le plus ancien d’abord). */
 export function historiqueMois(
   moisFin: string,

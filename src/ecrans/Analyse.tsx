@@ -14,6 +14,8 @@ import {
   activites,
   activitesHabitudes,
   bilanDuMois,
+  detailDuMois,
+  differences,
   equilibrer,
   historiqueMois,
   nomDuMois,
@@ -198,6 +200,11 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
   const bilan = bilanDuMois(moisVu, ms, liste, taches.value, articles.value);
   const historique = historiqueMois(moisVu, 6, ms, liste);
   const equilibre = equilibrer(bilan, taches.value);
+  const detail = detailDuMois(moisVu, liste);
+  const ecarts =
+    equilibre.plusCharge && equilibre.moinsCharge
+      ? differences(detail, equilibre.plusCharge, equilibre.moinsCharge)
+      : [];
   const nom = (id: IdMembre | undefined) => ms.find((m) => m.id === id)?.nom ?? '';
   const moinsCharge = ms.find((m) => m.id === equilibre.moinsCharge);
   const precedent = ajouterMois(`${moisVu}-01`, -1).slice(0, 7);
@@ -266,6 +273,49 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
         )}
       </section>
 
+      {bilan.totalMinutes > 0 && (
+        <section class="bloc" aria-labelledby="t-detail">
+          <BlocTete titre="Le détail" id="t-detail">
+            <span class="mono">Tâche par tâche</span>
+          </BlocTete>
+          {ms.map((m) => {
+            const lignes = detail.get(m.id) ?? [];
+            const b = bilan.membres.find((x) => x.membreId === m.id);
+            return (
+              <details key={m.id} class="carte detail-membre">
+                <summary>
+                  <span class={`pastille-membre ${m.couleur}`} aria-hidden="true" />
+                  <strong>{m.nom}</strong>
+                  <span class="sous">
+                    {formatDuree(b?.minutes ?? 0)} · charge {formatDuree(b?.charge ?? 0)}
+                  </span>
+                  <Icone nom="chevronDroite" />
+                </summary>
+                {lignes.length === 0 ? (
+                  <p class="aide">Rien ce mois-ci.</p>
+                ) : (
+                  <ul class="lignes">
+                    {lignes.map((l) => (
+                      <li key={`${l.habitude ? 'h' : 't'}${l.titre}`} class="ligne-detail">
+                        <Illustration nom={DOMAINES[l.domaine].icone} />
+                        <span>
+                          <strong>{l.titre}</strong>
+                          <span class="sous">
+                            {l.habitude ? 'habitude, estimée' : pluriel(l.fois, 'fois', 'fois')}
+                            {l.charge !== l.minutes ? ` · charge ${formatDuree(l.charge)}` : ''}
+                          </span>
+                        </span>
+                        <span class="droite">{formatDuree(l.minutes)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </details>
+            );
+          })}
+        </section>
+      )}
+
       <section class="bloc" aria-labelledby="t-charge">
         <BlocTete titre="Charge mentale" id="t-charge">
           <span class="mono">Qui y pense</span>
@@ -315,6 +365,25 @@ export function Analyse({ mois }: { mois?: string | undefined }) {
                     : ' Parlez-en au point de la semaine.'}
                 </span>
               </p>
+              {ecarts.length > 0 && (
+                <div class="carte analyse-carte ecarts">
+                  <p class="sous">Ce qui fait la différence (charge) :</p>
+                  <ul class="lignes">
+                    {ecarts.map((d) => (
+                      <li key={d.titre} class="ligne-detail">
+                        <span>
+                          <strong>{d.titre}</strong>
+                          <span class="sous">
+                            {nom(equilibre.plusCharge)} {formatDuree(d.plus)} · {nom(equilibre.moinsCharge)}{' '}
+                            {formatDuree(d.moins)}
+                          </span>
+                        </span>
+                        <span class="droite">+{formatDuree(d.ecart)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {equilibre.pistes.length > 0 && moinsCharge && (
                 <ul class="lignes" style={{ marginTop: '10px' }}>
                   {equilibre.pistes.map((p) => (

@@ -60,6 +60,12 @@ test('Analyse : durée estimée, qui fait quoi, charge mentale, rééquilibrage'
 
   const equilibre = page.getByRole('region', { name: 'Équilibre' });
   await expect(equilibre.getByText(/Hélène a 4\sh\s25 de charge en plus que Guillaume/)).toBeVisible();
+  await expect(equilibre.getByText('Ce qui fait la différence (charge) :')).toBeVisible();
+  await expect(equilibre.locator('.ecarts li').first()).toContainText('Grand ménage');
+  const detail = page.getByRole('region', { name: 'Le détail' });
+  await detail.getByText('Hélène', { exact: true }).click();
+  await expect(detail.locator('details[open] li').first()).toContainText('Grand ménage');
+  await expect(detail.locator('details[open]')).toContainText('Lessive');
   await equilibre.getByRole('button', { name: 'Confier à Guillaume' }).first().click();
   await expect(page.getByRole('status')).toContainText('confiée à Guillaume');
 
