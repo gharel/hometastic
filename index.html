@@ -54,10 +54,11 @@
       }
       /* Barre d’avancement réelle (page reçue, code chargé, foyer chargé), pas une animation décorative :
          elle avance aussi avec « Réduire les animations ». */
-      #lancement .barre::after {
-        content: '';
+      /* Vrai élément, pas un ::after : Safari sur iPhone ne redessinait pas le pseudo-élément quand
+         la variable changeait, et la barre restait à zéro. */
+      #lancement .avance {
         display: block;
-        width: var(--avance, 10%);
+        width: 10%;
         height: 100%;
         border-radius: 2px;
         background: #f2b33d;
@@ -79,7 +80,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #lancement,
-        #lancement .barre::after {
+        #lancement .avance {
           transition: none;
           animation: none;
         }
@@ -91,7 +92,7 @@
     <div id="lancement" role="status" aria-label="Chargement de Hometastic">
       <img src="/favicon.svg" alt="" />
       <span>Hometastic</span>
-      <span class="barre" aria-hidden="true"></span>
+      <span class="barre" aria-hidden="true"><span class="avance"></span></span>
     </div>
     <script>
       // Écran de lancement : pas après une mise à jour (rechargement voulu, spec 012) ; sinon la barre
@@ -105,12 +106,14 @@
             return;
           }
         } catch (e) {}
+        var barre = l.querySelector('.avance');
         var avance = 10;
         var minuterie = setInterval(function () {
           if (!l.isConnected || l.dataset.fin) return clearInterval(minuterie);
-          avance += (90 - avance) * 0.12;
-          l.style.setProperty('--avance', avance.toFixed(1) + '%');
-        }, 150);
+          var cible = Number(l.dataset.cible || 90);
+          avance += (cible - avance) * 0.12;
+          barre.style.width = avance.toFixed(1) + '%';
+        }, 120);
       })();
     </script>
     <div id="app"></div>

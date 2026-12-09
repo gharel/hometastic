@@ -14,7 +14,7 @@ test('la barre avance, même avec « Réduire les animations », puis l’écran
   await page.locator('#lancement').waitFor();
   const barre = () =>
     page.evaluate(() =>
-      Number.parseFloat(document.getElementById('lancement')?.style.getPropertyValue('--avance') || '10'),
+      Number.parseFloat(document.querySelector<HTMLElement>('#lancement .avance')?.style.width || '10'),
     );
   const debut = await barre();
   await page.waitForTimeout(600);

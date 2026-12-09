@@ -32,9 +32,16 @@ render(<Coque />, montage);
 
 // Écran de lancement (index.html) : retiré en fondu dès que le foyer est chargé, au plus tard après 10 s.
 const lancement = document.getElementById('lancement');
-const avancer = (pourcent: number) => lancement?.style.setProperty('--avance', `${pourcent}%`);
-// Code chargé : la barre passe au moins à 60 %.
-if (Number.parseFloat(lancement?.style.getPropertyValue('--avance') || '0') < 60) avancer(60);
+const barreLancement = lancement?.querySelector<HTMLElement>('.avance');
+/** Avance la barre d’au moins `pourcent` ; le script d’index.html continue vers 95 % en attendant. */
+const avancer = (pourcent: number) => {
+  if (!lancement || !barreLancement) return;
+  lancement.dataset['cible'] = '95';
+  if (Number.parseFloat(barreLancement.style.width || '0') < pourcent)
+    barreLancement.style.width = `${pourcent}%`;
+};
+// Code chargé : la barre passe au moins à 50 %.
+avancer(50);
 function retirerLancement() {
   if (!lancement?.isConnected || lancement.dataset['fin']) return;
   lancement.dataset['fin'] = '1';
@@ -57,7 +64,11 @@ async function choisirStockage(): Promise<Stockage> {
   return (await ouvrirStockageSynchronise(local)) ?? local;
 }
 
-void choisirStockage().then((s) => demarrer(new Depot(s)));
+void choisirStockage().then((s) => {
+  // Stockage ouvert : reste à lire le foyer.
+  avancer(75);
+  return demarrer(new Depot(s));
+});
 
 // Hors ligne : l’app est mise en cache. Une nouvelle version s’applique sans couper l’usage : tout de
 // suite si l’app vient d’être ouverte, sinon quand elle passe en arrière-plan ; le rechargement qui
