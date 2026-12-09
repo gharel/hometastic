@@ -272,3 +272,32 @@ test('Bouton Ajouter : seulement sur Aujourd’hui, À faire et Foyer', async ({
     await expect(page.locator('.fab'), onglet).toHaveCount(attendu);
   }
 });
+
+test('heure d’une tâche : 8 h, 13 h, 17 h d’un geste, sinon minutes de 5 en 5', async ({ page }) => {
+  await ouvrirAjout(page, 'Tâche');
+  await page.getByLabel('Quoi').fill('Sortir les poubelles');
+  const minutes = page.getByRole('combobox', { name: 'Minutes' });
+  await expect(minutes).toBeDisabled();
+  await page.getByRole('button', { name: '17 h' }).click();
+  await expect(page.getByRole('combobox', { name: 'Heure', exact: true })).toHaveValue('17');
+  await expect(page.getByRole('button', { name: '17 h' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(minutes.locator('option')).toHaveText([
+    '00',
+    '05',
+    '10',
+    '15',
+    '20',
+    '25',
+    '30',
+    '35',
+    '40',
+    '45',
+    '50',
+    '55',
+  ]);
+  await minutes.selectOption('45');
+  await expect(page.getByRole('button', { name: '17 h' })).toHaveAttribute('aria-pressed', 'false');
+  await enregistrer(page);
+  await aller(page, 'À faire');
+  await expect(page.getByText(/17\sh\s45/).first()).toBeVisible();
+});

@@ -1461,3 +1461,11 @@ input.champ[type='time']::-webkit-date-and-time-value {
     grid-template-columns: 1fr;
   }
 }
+.heure-selects {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+}
+.heure-selects + .raccourcis-date {
+  margin-top: 2px;
+}

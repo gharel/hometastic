@@ -147,6 +147,70 @@ function versTypeRecurrence(r: Recurrence | undefined): TypeRecurrence {
   return r.type === 'apres' ? 'apres' : 'km';
 }
 
+const HEURES_RAPIDES = ['08:00', '13:00', '17:00'];
+const deux = (n: number) => String(n).padStart(2, '0');
+
+/** Heure d’une tâche : 8 h, 13 h, 17 h d’un geste, sinon heure et minutes de 5 en 5 (roues de l’iPhone). */
+function ChoixHeure({ valeur, changer }: { valeur: string; changer: (v: string) => void }) {
+  const [h, m] = valeur ? valeur.split(':') : ['', ''];
+  const minutes = Array.from({ length: 12 }, (_, i) => deux(i * 5));
+  if (m && !minutes.includes(m)) minutes.push(m);
+  minutes.sort();
+  return (
+    <div class="champ-groupe">
+      <span class="etiquette" id="tache-heure-libelle">
+        Heure
+      </span>
+      <div class="heure-selects" role="group" aria-labelledby="tache-heure-libelle">
+        <select
+          id="tache-heure"
+          class="champ"
+          aria-label="Heure"
+          value={h}
+          onChange={(e) => {
+            const v = e.currentTarget.value;
+            changer(v ? `${v}:${m || '00'}` : '');
+          }}
+        >
+          <option value="">Sans heure</option>
+          {Array.from({ length: 24 }, (_, i) => (
+            <option key={i} value={deux(i)}>
+              {i} h
+            </option>
+          ))}
+        </select>
+        <select
+          id="tache-minutes"
+          class="champ"
+          aria-label="Minutes"
+          value={m || '00'}
+          disabled={!h}
+          onChange={(e) => changer(`${h}:${e.currentTarget.value}`)}
+        >
+          {minutes.map((x) => (
+            <option key={x} value={x}>
+              {x}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="raccourcis-date" role="group" aria-label="Heures courantes">
+        {HEURES_RAPIDES.map((v) => (
+          <button
+            key={v}
+            type="button"
+            class="pilule"
+            aria-pressed={valeur === v ? 'true' : 'false'}
+            onClick={() => changer(valeur === v ? '' : v)}
+          >
+            {Number(v.slice(0, 2))} h
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Partial<Tache> | undefined }) {
   const base = tache ?? nouvelleTache(defauts);
   const [titre, setTitre] = useState(base.titre);
@@ -234,6 +298,8 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
     let date = echeance || comprise?.echeance || undefined;
     if (!date && recurrence && recurrence.type !== 'kilometrage') date = auj;
     const heureFinale = heure || comprise?.heure || '';
+    // Une heure sans date : c’est pour aujourd’hui.
+    if (!date && heureFinale) date = auj;
     let kmEcheance = vehicule ? lireEntier(echeanceKm) : undefined;
     if (kmEcheance === undefined && recurrence?.type === 'kilometrage' && ficheChoisie?.km)
       kmEcheance = ficheChoisie.km.valeur + recurrence.km;
@@ -291,26 +357,15 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
             </button>
           </p>
         )}
-        <div class="ligne-champs">
-          <Champ id="tache-date" libelle="Quand">
-            <input
-              id="tache-date"
-              class="champ"
-              type="date"
-              value={echeance}
-              onInput={(e) => setEcheance(e.currentTarget.value)}
-            />
-          </Champ>
-          <Champ id="tache-heure" libelle="Heure">
-            <input
-              id="tache-heure"
-              class="champ"
-              type="time"
-              value={heure}
-              onInput={(e) => setHeure(e.currentTarget.value)}
-            />
-          </Champ>
-        </div>
+        <Champ id="tache-date" libelle="Quand">
+          <input
+            id="tache-date"
+            class="champ"
+            type="date"
+            value={echeance}
+            onInput={(e) => setEcheance(e.currentTarget.value)}
+          />
+        </Champ>
         <div class="raccourcis-date" role="group" aria-label="Raccourcis de date">
           {raccourcis.map(([libelle, date]) => (
             <button
@@ -324,6 +379,7 @@ function FormTache({ tache, defauts }: { tache?: Tache | undefined; defauts?: Pa
             </button>
           ))}
         </div>
+        <ChoixHeure valeur={heure} changer={setHeure} />
         <Choix
           nom="tache-pour"
           legende="Pour"
