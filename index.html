@@ -52,26 +52,20 @@
         border-radius: 2px;
         background: rgb(34 65 106 / 0.15);
       }
+      /* Barre d’avancement réelle (page reçue, code chargé, foyer chargé), pas une animation décorative :
+         elle avance aussi avec « Réduire les animations ». */
       #lancement .barre::after {
         content: '';
         display: block;
-        width: 40%;
+        width: var(--avance, 10%);
         height: 100%;
         border-radius: 2px;
         background: #f2b33d;
-        animation: lancement 1.1s ease-in-out infinite;
+        transition: width 0.3s ease-out;
       }
       #lancement.fini {
         opacity: 0;
         pointer-events: none;
-      }
-      @keyframes lancement {
-        from {
-          transform: translateX(-100%);
-        }
-        to {
-          transform: translateX(250%);
-        }
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) #lancement {
@@ -99,6 +93,26 @@
       <span>Hometastic</span>
       <span class="barre" aria-hidden="true"></span>
     </div>
+    <script>
+      // Écran de lancement : pas après une mise à jour (rechargement voulu, spec 012) ; sinon la barre
+      // avance doucement vers 90 % en attendant le code et le foyer (main.tsx la termine).
+      (function () {
+        var l = document.getElementById('lancement');
+        try {
+          if (sessionStorage.getItem('nid:maj')) {
+            sessionStorage.removeItem('nid:maj');
+            l.remove();
+            return;
+          }
+        } catch (e) {}
+        var avance = 10;
+        var minuterie = setInterval(function () {
+          if (!l.isConnected || l.dataset.fin) return clearInterval(minuterie);
+          avance += (90 - avance) * 0.12;
+          l.style.setProperty('--avance', avance.toFixed(1) + '%');
+        }, 150);
+      })();
+    </script>
     <div id="app"></div>
   </body>
 </html>

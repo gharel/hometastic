@@ -38,7 +38,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
     plugins: [
       preact(),
       VitePWA({
-        registerType: 'autoUpdate',
+        // « prompt » : c’est main.tsx qui choisit le moment de la mise à jour (pas en pleine saisie).
+        registerType: 'prompt',
         injectRegister: false,
         pwaAssets: { config: true, overrideManifestIcons: true, injectThemeColor: false },
         manifest: {
@@ -60,8 +61,6 @@ export default defineConfig(({ command, mode, isPreview }) => {
           // Rappels reçus par notification (Firebase Cloud Messaging, ADR 0005).
           importScripts: ['notifications-sw.js'],
           cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
         },
       }),
       copierMaquette(),

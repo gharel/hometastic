@@ -32,8 +32,15 @@ render(<Coque />, montage);
 
 // Écran de lancement (index.html) : retiré en fondu dès que le foyer est chargé, au plus tard après 10 s.
 const lancement = document.getElementById('lancement');
+const avancer = (pourcent: number) => lancement?.style.setProperty('--avance', `${pourcent}%`);
+// Code chargé : la barre passe au moins à 60 %.
+if (Number.parseFloat(lancement?.style.getPropertyValue('--avance') || '0') < 60) avancer(60);
 function retirerLancement() {
-  if (!lancement?.isConnected || lancement.classList.contains('fini')) return;
+  if (!lancement?.isConnected || lancement.dataset['fin']) return;
+  lancement.dataset['fin'] = '1';
+  avancer(100);
+  // La barre se remplit pendant que l’écran s’efface.
+  lancement.setAttribute('aria-hidden', 'true');
   lancement.classList.add('fini');
   setTimeout(() => lancement.remove(), 300);
 }
@@ -52,5 +59,25 @@ async function choisirStockage(): Promise<Stockage> {
 
 void choisirStockage().then((s) => demarrer(new Depot(s)));
 
-// Hors ligne : l’app est mise en cache ; une nouvelle version s’installe d’elle-même.
-registerSW({ immediate: true });
+// Hors ligne : l’app est mise en cache. Une nouvelle version s’applique sans couper l’usage : tout de
+// suite si l’app vient d’être ouverte, sinon quand elle passe en arrière-plan ; le rechargement qui
+// suit n’affiche pas l’écran de lancement (index.html).
+const ouverture = Date.now();
+const mettreAJour = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    const appliquer = () => {
+      try {
+        sessionStorage.setItem('nid:maj', '1');
+      } catch {
+        // Stockage bloqué : l’écran de lancement s’affichera, sans gravité.
+      }
+      void mettreAJour(true);
+    };
+    if (document.visibilityState === 'hidden' || Date.now() - ouverture < 5000) appliquer();
+    else
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') appliquer();
+      });
+  },
+});
