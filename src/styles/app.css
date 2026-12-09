@@ -1506,11 +1506,23 @@ input.champ[type='time'] {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  /* Sans apparence native, Safari sur iPhone colle la date en haut du champ : hauteur fixe et
+     interligne égal à la hauteur intérieure pour la centrer. */
+  height: var(--control-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: calc(var(--control-h) - 2px);
 }
 input.champ[type='date']::-webkit-date-and-time-value,
 input.champ[type='time']::-webkit-date-and-time-value {
   text-align: left;
   margin: 0;
+  line-height: calc(var(--control-h) - 2px);
+}
+input.champ[type='date']::-webkit-datetime-edit,
+input.champ[type='time']::-webkit-datetime-edit {
+  padding: 0;
+  line-height: inherit;
 }
 .ligne-champs > * {
   min-width: 0;
