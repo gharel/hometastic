@@ -270,7 +270,7 @@ function ModeMagasin({ liste, contenu }: { liste: Liste; contenu: Article[] }) {
                 <h3 id={`r-${cle}`}>
                   {titre} <span>{duRayon.length}</span>
                 </h3>
-                <ul class="tuiles">
+                <ul class="tuiles" key={cleGrille(duRayon)}>
                   {duRayon.map((a) => (
                     <Tuile key={a.id} article={a} surListe edition={false} magasin retenir={retenir} />
                   ))}
@@ -355,6 +355,13 @@ function SaisieArticle({ liste }: { liste: Liste }) {
 }
 
 /** « Hélène fait les courses », puis « Courses faites par Hélène : … » (pour les autres téléphones). */
+/**
+ * Clé d’une grille de tuiles : elle change quand un article entre, sort ou change de place, et la
+ * grille est alors recréée. Safari sur iPhone gardait sinon l’ancienne hauteur d’une rangée qui
+ * rapetisse (tuiles qui débordent sur la rangée suivante quand un article arrive).
+ */
+const cleGrille = (articles: readonly { id: string }[]) => articles.map((a) => a.id).join(',');
+
 export function BandeauCourses({ liste }: { liste: Liste }) {
   const maintenant = Date.now();
   const nom = (id: string | undefined) =>
@@ -501,7 +508,7 @@ function VueCourses({
         ) : reorg ? (
           <Reorganisation elements={aAcheter} tuiles />
         ) : (
-          <ul class={`tuiles${edition ? ' edition' : ''}`}>
+          <ul class={`tuiles${edition ? ' edition' : ''}`} key={cleGrille(aAcheter)}>
             {aAcheter.map((a) => (
               <Tuile key={a.id} article={a} surListe edition={edition} />
             ))}
@@ -513,7 +520,7 @@ function VueCourses({
           <BlocTete titre="Récents" id="t-recents">
             <span class="mono">Touchez pour remettre</span>
           </BlocTete>
-          <ul class={`tuiles${edition ? ' edition' : ''}`}>
+          <ul class={`tuiles${edition ? ' edition' : ''}`} key={cleGrille(recents)}>
             {recents.map((a) => (
               <Tuile key={a.id} article={a} surListe={false} edition={edition} />
             ))}
